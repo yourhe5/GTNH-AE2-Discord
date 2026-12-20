@@ -156,7 +156,7 @@ public class App:Form {
   string old=exePath;
   if(!string.Equals(Path.GetFileName(old),"AE2Discord.exe",StringComparison.OrdinalIgnoreCase))return;
   string target=Path.Combine(Path.GetDirectoryName(old),DisplayName+".exe");
-  try{
+  for(int attempt=0;attempt<10;attempt++)try{
    if(File.Exists(target)){Note("같은 이름의 파일이 있어 기존 이름을 유지합니다.");return;}
    object shortcut=null;
    if(File.Exists(link)){
@@ -169,7 +169,14 @@ public class App:Form {
     try{UpdateShortcut(shortcut,target);}
     catch{File.Move(target,old);exePath=old;throw;}
    }
-  }catch{Note("실행 파일 이름 변경 보류 • 폴더 권한과 자동 시작 설정을 확인하세요.");}
+   return;
+  }catch(Exception ex){
+   if(attempt<9 && exePath==old){System.Threading.Thread.Sleep(150);continue;}
+#if UPDATE_TEST
+   File.WriteAllText(Path.Combine(Path.GetDirectoryName(old),"failed.txt"),ex.ToString());Environment.Exit(1);
+#endif
+   Note("이름 변경 보류 • "+ex.GetType().Name);return;
+  }
  }
  void SaveAuto(){
   try{
@@ -459,7 +466,7 @@ public class App:Form {
     Install(b,digest,System.Reflection.AssemblyName.GetAssemblyName(Path.Combine(dir,"next.bin")).Version);
    }else{
     timer.Stop();
-    if(Path.GetFileName(exePath)!=DisplayName+".exe"||!File.Exists(exePath)||File.Exists(Path.Combine(dir,"AE2Discord.exe")))throw new Exception("File rename");
+    if(Path.GetFileName(exePath)!=DisplayName+".exe"||!File.Exists(exePath)||File.Exists(Path.Combine(dir,"AE2Discord.exe")))throw new Exception("File rename: "+exePath+"; files="+string.Join(",",Directory.GetFiles(dir)));
     var shortcut=OpenShortcut();
     var startupPath=(string)shortcut.GetType().InvokeMember("TargetPath",System.Reflection.BindingFlags.GetProperty,null,shortcut,null);
     if(!string.Equals(startupPath,exePath,StringComparison.OrdinalIgnoreCase))throw new Exception("Shortcut rename");
@@ -499,8 +506,9 @@ public class App:Form {
    try{
     if(app==null)app=new App();
 #if UPDATE_TEST
-    if(upgrade)app.RenameDefault();
+    if(upgrade){System.Threading.Thread.Sleep(500);app.RenameDefault();}
 #else
+    if(upgrade)System.Threading.Thread.Sleep(500);
     app.RenameDefault();
 #endif
     if(upgrade)app.Cleanup();
