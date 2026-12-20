@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.InteropServices;
 using System.IO;
 using System.Drawing;
 using System.Text;
@@ -141,16 +142,46 @@ public class App:Form {
  }
  const string DisplayName="GTNH 제작 알림";
  static string exePath=Application.ExecutablePath;
- object OpenShortcut(){
-  var shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell",true));
-  return shell.GetType().InvokeMember("CreateShortcut",System.Reflection.BindingFlags.InvokeMethod,null,shell,new object[]{link});
+ [ComImport, Guid("00021401-0000-0000-C000-000000000046")]
+ class ShellLink {}
+ [ComImport, Guid("000214F9-0000-0000-C000-000000000046"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+ interface IShellLinkW {
+  void GetPath([Out,MarshalAs(UnmanagedType.LPWStr)] StringBuilder path,int count,IntPtr data,uint flags);
+  void GetIDList(out IntPtr list);
+  void SetIDList(IntPtr list);
+  void GetDescription(IntPtr text,int count);
+  void SetDescription([MarshalAs(UnmanagedType.LPWStr)]string text);
+  void GetWorkingDirectory(IntPtr text,int count);
+  void SetWorkingDirectory([MarshalAs(UnmanagedType.LPWStr)]string path);
+  void GetArguments(IntPtr text,int count);
+  void SetArguments([MarshalAs(UnmanagedType.LPWStr)]string args);
+  void GetHotkey(out short key);
+  void SetHotkey(short key);
+  void GetShowCmd(out int cmd);
+  void SetShowCmd(int cmd);
+  void GetIconLocation(IntPtr path,int count,out int index);
+  void SetIconLocation([MarshalAs(UnmanagedType.LPWStr)]string path,int index);
+  void SetRelativePath([MarshalAs(UnmanagedType.LPWStr)]string path,uint reserved);
+  void Resolve(IntPtr hwnd,uint flags);
+  void SetPath([MarshalAs(UnmanagedType.LPWStr)]string path);
  }
- void UpdateShortcut(object shortcut,string target){
-  var t=shortcut.GetType();
-  t.InvokeMember("TargetPath",System.Reflection.BindingFlags.SetProperty,null,shortcut,new object[]{target});
-  t.InvokeMember("Arguments",System.Reflection.BindingFlags.SetProperty,null,shortcut,new object[]{"--tray"});
-  t.InvokeMember("IconLocation",System.Reflection.BindingFlags.SetProperty,null,shortcut,new object[]{target+",0"});
-  t.InvokeMember("Save",System.Reflection.BindingFlags.InvokeMethod,null,shortcut,null);
+ string ShortcutTarget(){
+  var shortcut=(IShellLinkW)new ShellLink();
+  try{
+   ((System.Runtime.InteropServices.ComTypes.IPersistFile)shortcut).Load(link,0);
+   var b=new StringBuilder(32768);
+   shortcut.GetPath(b,b.Capacity,IntPtr.Zero,4);
+   return b.ToString();
+  }finally{Marshal.FinalReleaseComObject(shortcut);}
+ }
+ void UpdateShortcut(string target){
+  var shortcut=(IShellLinkW)new ShellLink();
+  try{
+   shortcut.SetPath(target);shortcut.SetArguments("--tray");
+   shortcut.SetWorkingDirectory(Path.GetDirectoryName(target));
+   shortcut.SetDescription(DisplayName);shortcut.SetIconLocation(target,0);
+   ((System.Runtime.InteropServices.ComTypes.IPersistFile)shortcut).Save(link,true);
+  }finally{Marshal.FinalReleaseComObject(shortcut);}
  }
  void RenameDefault(){
   string old=exePath;
@@ -158,15 +189,10 @@ public class App:Form {
   string target=Path.Combine(Path.GetDirectoryName(old),DisplayName+".exe");
   for(int attempt=0;attempt<10;attempt++)try{
    if(File.Exists(target)){Note("같은 이름의 파일이 있어 기존 이름을 유지합니다.");return;}
-   object shortcut=null;
-   if(File.Exists(link)){
-    var saved=OpenShortcut();
-    var dest=(string)saved.GetType().InvokeMember("TargetPath",System.Reflection.BindingFlags.GetProperty,null,saved,null);
-    if(string.Equals(dest,old,StringComparison.OrdinalIgnoreCase))shortcut=saved;
-   }
+   bool updateLink=File.Exists(link)&&string.Equals(ShortcutTarget(),old,StringComparison.OrdinalIgnoreCase);
    File.Move(old,target);exePath=target;
-   if(shortcut!=null){
-    try{UpdateShortcut(shortcut,target);}
+   if(updateLink){
+    try{UpdateShortcut(target);}
     catch{File.Move(target,old);exePath=old;throw;}
    }
    return;
@@ -181,7 +207,7 @@ public class App:Form {
  void SaveAuto(){
   try{
    if(auto.Checked){
-    UpdateShortcut(OpenShortcut(),exePath);
+    UpdateShortcut(exePath);
    }else if(File.Exists(link))File.Delete(link);
    Note(auto.Checked?"로그인 자동 시작 등록됨":"로그인 자동 시작 해제됨");
   }catch(Exception ex){
@@ -452,7 +478,7 @@ public class App:Form {
        Craft.Parse("[CHAT] <player> [CHAT] Crafting of 24 * Spam finished in 1s.")!=null ||
        ValidHook("https://discord.com.example.org/api/webhooks/123/test")||
        AllowedAsset(new Uri("http://github.com/"))||AllowedAsset(new Uri("https://github.com.example.org/")))throw new Exception("Filters");
-    UpdateShortcut(OpenShortcut(),exePath);
+    UpdateShortcut(exePath);
     File.WriteAllText(logPath,"history\n");
     path.Text=logPath;hook.Text="https://discord.com/api/webhooks/123/test";
     start.PerformClick();
@@ -467,8 +493,7 @@ public class App:Form {
    }else{
     timer.Stop();
     if(Path.GetFileName(exePath)!=DisplayName+".exe"||!File.Exists(exePath)||File.Exists(Path.Combine(dir,"AE2Discord.exe")))throw new Exception("File rename: "+exePath+"; files="+string.Join(",",Directory.GetFiles(dir)));
-    var shortcut=OpenShortcut();
-    var startupPath=(string)shortcut.GetType().InvokeMember("TargetPath",System.Reflection.BindingFlags.GetProperty,null,shortcut,null);
+    var startupPath=ShortcutTarget();
     if(!string.Equals(startupPath,exePath,StringComparison.OrdinalIgnoreCase))throw new Exception("Shortcut rename");
     var alerts=craft.Read(logPath);
     if(!watching||!hidden||Visible||alerts.Count!=1||!alerts[0].Contains("Circuit")||craft.Read(logPath).Count!=0)throw new Exception("Resume");
