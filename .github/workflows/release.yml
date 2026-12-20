@@ -1,0 +1,29 @@
+name: Build Windows release
+on:
+  push:
+    branches: [main]
+    paths: [AE2.cs, .github/workflows/release.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile and publish
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          $compiler = Join-Path $vs 'MSBuild\Current\Bin\Roslyn\csc.exe'
+          & $compiler /nologo /target:winexe /codepage:65001 /out:AE2Discord.exe /reference:System.Net.Http.dll /reference:System.Web.Extensions.dll /reference:System.Security.dll /reference:System.Windows.Forms.dll /reference:System.Drawing.dll AE2.cs
+          if ($LASTEXITCODE) {throw 'Build failed'}
+          $v = [Reflection.AssemblyName]::GetAssemblyName("$PWD/AE2Discord.exe").Version.ToString(3)
+          gh release create "v$v" AE2Discord.exe --target $env:GITHUB_SHA --title "AE2 Discord $v" --generate-notes
+          if ($LASTEXITCODE) {throw 'Release failed'}
