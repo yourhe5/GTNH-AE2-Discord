@@ -12,7 +12,7 @@ using System.Web.Script.Serialization;
 using System.Collections.Generic;
 
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
-[assembly: System.Reflection.AssemblyVersion("1.4.1.0")]
+[assembly: System.Reflection.AssemblyVersion("1.5.0.0")]
 [assembly: System.Reflection.AssemblyTitle("GTNH 제작 알림")]
 [assembly: System.Reflection.AssemblyProduct("GTNH 제작 알림")]
 [assembly: System.Reflection.AssemblyDescription("GTNH AE2 자동 제작 완료 알림")]
@@ -47,16 +47,243 @@ public class Craft {
 }
 public class App:Form {
  readonly string cfg=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"GTNH-AE2-Discord","app.dat");
- TextBox path=new TextBox(), hook=new TextBox(), log=new TextBox();
+ TextBox path=new TextBox(), hook=new TextBox();
  Button browse=new Button(), test=new Button(),start=new Button();
  Timer timer=new Timer{Interval=900};
  HttpClient client=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false}){Timeout=TimeSpan.FromSeconds(12)};
  Craft craft=new Craft();
  bool watching,busy,waiting;
- void Place(Control c,string t,int x,int y,int w,int h=32){
-  c.Text=t;c.SetBounds(x,y,w,h);Controls.Add(c);
+ static Color C(int rgb){return Color.FromArgb(255,(rgb>>16)&255,(rgb>>8)&255,rgb&255);}
+ static readonly Color bg=C(0x242529),ink=C(0xeeeeef),muted=C(0xb2b4bd),green=C(0x77d69c),red=C(0xff9a94),edge=C(0x393b40),dark=C(0x1e1f22);
+ readonly Font strong=new Font("Malgun Gothic",10,FontStyle.Bold),tiny=new Font("Malgun Gothic",9),caption=new Font("Malgun Gothic",11,FontStyle.Bold);
+ readonly ToolTip tips=new ToolTip();
+ readonly Button find=new Button(),gear=new Button(),edit=new Button();
+ readonly Label state=new Label(),heading=new Label(),lamp=new Label(),hint=new Label();
+ readonly TextBox query=new TextBox();
+ readonly Panel prefs=new Panel(),bottom=new Panel();
+ readonly CheckBox updateBox=new CheckBox();
+ readonly ToolStripMenuItem check=new ToolStripMenuItem("자동 업데이트");
+ readonly Feed feed=new Feed();
+ bool configuring,searching;
+ string activePath="",activeHook="";
+ string OffPath{get{return Path.Combine(Path.GetDirectoryName(cfg),"updates.off");}}
+ bool Configured{get{return activePath.Length>0&&ValidHook(activeHook);}}
+ [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr hwnd,int attr,ref int value,int length);
+ protected override void OnHandleCreated(EventArgs e){
+  base.OnHandleCreated(e);
+  try{int one=1;DwmSetWindowAttribute(Handle,20,ref one,4);}catch(DllNotFoundException){}
  }
- void Note(string s){if(log.TextLength>15000)log.Clear();log.AppendText(DateTime.Now.ToString("HH:mm:ss")+"  "+s+Environment.NewLine);}
+ class Entry {
+  public DateTime time=DateTime.Now;
+  public string body,details="",payload,error;
+  public bool sending;
+ }
+ class Feed:Panel {
+  public Feed(){DoubleBuffered=true;AutoScroll=true;TabStop=true;AccessibleName="제작 알림 기록";}
+ }
+ readonly List<Entry> entries=new List<Entry>();
+ readonly Dictionary<Entry,Rectangle> retryBoxes=new Dictionary<Entry,Rectangle>();
+ readonly List<Tuple<Entry,int,int>> rows=new List<Tuple<Entry,int,int>>();
+ const TextFormatFlags format=TextFormatFlags.WordBreak|TextFormatFlags.NoPrefix|TextFormatFlags.TextBoxControl|TextFormatFlags.NoPadding;
+ int Measure(string text,Font f,int width){return TextRenderer.MeasureText(text,f,new Size(width,32767),format).Height;}
+ void Render(bool end=true){
+  if(closing)return;
+  rows.Clear();retryBoxes.Clear();
+  int y=10;
+  DateTime last=DateTime.MinValue;
+  string q=searching?query.Text.Trim():"";
+  foreach(var x in entries){
+   if(q!=""&&x.body.IndexOf(q,StringComparison.OrdinalIgnoreCase)<0)continue;
+   if(last!=x.time.Date)y+=30;
+   last=x.time.Date;
+   int ht=Measure(x.body,Font,455);
+   rows.Add(Tuple.Create(x,y,ht));
+   y+=34+ht+(x.payload==null?8:30);
+   if(x.error!=null)y+=34;
+  }
+  feed.AutoScrollMinSize=new Size(0,rows.Count==0?0:y+8);
+  if(end)feed.AutoScrollPosition=new Point(0,y+8);
+  feed.Invalidate();
+ }
+ void DrawFeed(object sender,PaintEventArgs e){
+  var g=e.Graphics;
+  int shift=feed.AutoScrollPosition.Y;
+  retryBoxes.Clear();
+  if(rows.Count==0){
+   string empty=searching&&query.Text.Trim()!=""?"검색 결과가 없어요":!Configured?"아직 연결된 로그가 없어요":watching?"제작 완료를 기다리고 있어요":"감시가 중지됐어요";
+   int cy=feed.Height/2;
+   g.DrawIcon(Icon,new Rectangle(feed.Width/2-23,cy-59,46,46));
+   TextRenderer.DrawText(g,empty,strong,new Rectangle(0,cy,feed.Width,25),ink,TextFormatFlags.HorizontalCenter);
+   TextRenderer.DrawText(g,searching?"다른 아이템명으로 검색해 보세요.":!Configured?"설정에서 latest.log와 디스코드 웹후크를 연결하세요.":watching?"AE2에서 Follow로 지정한 제작이 완료되면 여기에 표시됩니다.":"감시 시작을 누르면 새 알림을 받을 수 있어요.",tiny,new Rectangle(0,cy+29,feed.Width,30),muted,TextFormatFlags.HorizontalCenter);
+   return;
+  }
+  DateTime last=DateTime.MinValue;
+  foreach(var r in rows){
+   Entry x=r.Item1;int y=r.Item2+shift;
+   bool date=last!=x.time.Date;last=x.time.Date;
+   if(y+r.Item3+106<0||y>feed.Height+35)continue;
+   if(date){
+    int mid=feed.ClientSize.Width/2;
+    using(var p=new Pen(edge)){g.DrawLine(p,18,y-18,mid-47,y-18);g.DrawLine(p,mid+47,y-18,feed.ClientSize.Width-18,y-18);}
+    TextRenderer.DrawText(g,last==DateTime.Today?"오늘":last.ToString("yyyy-MM-dd"),tiny,new Rectangle(mid-46,y-27,92,22),muted,TextFormatFlags.HorizontalCenter);
+   }
+   g.DrawIcon(Icon,new Rectangle(18,y+3,35,35));
+   TextRenderer.DrawText(g,"GTNH • AE2",strong,new Point(65,y),ink,TextFormatFlags.NoPadding);
+   TextRenderer.DrawText(g,x.time.ToString("HH:mm"),tiny,new Point(162,y+2),muted,TextFormatFlags.NoPadding);
+   if(x.body.StartsWith("제작 완료   ")&&Measure(x.body,Font,425)<=Font.Height+2){
+    TextRenderer.DrawText(g,"제작 완료",strong,new Point(65,y+23),ink,TextFormatFlags.NoPadding);
+    TextRenderer.DrawText(g,x.body.Substring("제작 완료   ".Length),Font,new Rectangle(136,y+23,384,r.Item3+2),ink,format);
+   }else TextRenderer.DrawText(g,x.body,Font,new Rectangle(65,y+23,455,r.Item3+2),ink,format);
+   int pos=y+27+r.Item3;
+   if(x.payload!=null){
+    string detail=x.details;
+    TextRenderer.DrawText(g,detail,tiny,new Point(65,pos),muted,TextFormatFlags.NoPadding);
+    int left=65+(detail==""?0:TextRenderer.MeasureText(detail,tiny).Width+10);
+    if(x.error==null)TextRenderer.DrawText(g,x.sending?"전송 중…":"✓  전송 완료",tiny,new Point(left,pos),x.sending?muted:green,TextFormatFlags.NoPadding);
+    else{
+     TextRenderer.DrawText(g,"전송 실패 · "+x.error,tiny,new Rectangle(65,pos+17,358,24),red,TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);
+     var box=new Rectangle(425,pos+12,98,28);
+     retryBoxes[x]=box;
+     TextRenderer.DrawText(g,"다시 전송",strong,box,busy?muted:red,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);
+    }
+   }
+  }
+ }
+ Entry AddEntry(string body,string payload=null,string details=""){
+  var x=new Entry{body=body,payload=payload,details=details,sending=payload!=null};
+  entries.Add(x);if(entries.Count>200)entries.RemoveAt(0);
+  Render();return x;
+ }
+ void Note(string text){if(!closing)AddEntry(text);}
+ Entry CraftEntry(string message){
+  var parts=message.Split('\n');
+  return AddEntry("제작 완료   "+parts[1],message,parts[2]);
+ }
+ async Task Deliver(Entry x){
+  if(closing)return;
+  x.error=null;x.sending=true;Render(false);
+  try{x.error=await Send(x.payload);}
+  catch(Exception ex){x.error=Diagnose(ex);}
+  finally{x.sending=false;Render();}
+ }
+ Entry RetryAt(Point pt){
+  foreach(var box in retryBoxes)if(box.Value.Contains(pt))return box.Key;
+  return null;
+ }
+ void Place(Control parent,Control c,string label,int x,int y,int w,int h=32){
+  c.Text=label;c.SetBounds(x,y,w,h);c.ForeColor=ink;c.BackColor=parent.BackColor;
+  var b=c as Button;
+  if(b!=null){
+   b.FlatStyle=FlatStyle.Flat;b.FlatAppearance.BorderSize=0;b.BackColor=C(0x393b43);
+   b.FlatAppearance.MouseOverBackColor=C(0x50535c);b.Cursor=Cursors.Hand;b.Font=tiny;
+  }
+  var l=c as Label;if(l!=null){l.TextAlign=ContentAlignment.MiddleLeft;l.UseMnemonic=false;}
+  var input=c as TextBox;
+  if(input!=null){input.BorderStyle=BorderStyle.FixedSingle;input.BackColor=C(0x191a1d);input.AutoSize=false;}
+  parent.Controls.Add(c);
+ }
+ void ControlsUI(){
+  BackColor=bg;ForeColor=ink;DoubleBuffered=true;KeyPreview=true;
+  Place(this,heading,"제작 알림",18,6,390,36);heading.Font=caption;
+  Place(this,find,"\uE721",482,7,36,34);Place(this,gear,"\uE713",524,7,36,34);
+  find.Font=gear.Font=new Font("Segoe MDL2 Assets",13);find.BackColor=gear.BackColor=bg;
+  find.AccessibleName="기록 검색";tips.SetToolTip(find,"기록 검색 (Ctrl+F)");
+  Place(this,new Panel(),"",0,49,574,1);Controls[Controls.Count-1].BackColor=edge;
+  Place(this,query,"",18,59,538,30);query.AccessibleName="아이템명 검색";query.Visible=false;
+  Place(this,feed,"",0,50,574,322);
+  feed.Paint+=DrawFeed;
+  feed.Scroll+=(s,e)=>feed.Invalidate();
+  feed.MouseMove+=(s,e)=>feed.Cursor=!busy&&RetryAt(e.Location)!=null?Cursors.Hand:Cursors.Default;
+  feed.MouseClick+=async(s,e)=>{
+   var x=RetryAt(e.Location);
+   if(e.Button!=MouseButtons.Left||busy||x==null||x.error==null||!Configured)return;
+   Lock(true);try{await Deliver(x);}finally{Lock(false);}
+  };
+  Place(this,prefs,"",0,50,574,322);prefs.Visible=false;
+  Place(prefs,new Label(),"GTNH 클라이언트 로그",20,11,530,27);
+  Place(prefs,path,"",20,42,449,30);path.ReadOnly=true;
+  Place(prefs,browse,"변경",477,41,77);
+  Place(prefs,new Label(),"디스코드 웹후크 URL",20,85,530,27);
+  Place(prefs,hook,"",20,116,449,30);hook.UseSystemPasswordChar=true;hook.MaxLength=512;
+  Place(prefs,edit,"수정",477,115,77);
+  Place(prefs,auto,"윈도우 로그인 시 자동 감시",20,164,520,30);
+  Place(prefs,updateBox,"자동 업데이트",20,197,520,30);
+  Place(prefs,hint,"",20,239,532,65);hint.Font=tiny;hint.ForeColor=muted;
+  Place(this,bottom,"",0,372,574,60);bottom.BackColor=dark;
+  Place(bottom,lamp,"●",16,12,19,36);lamp.Font=tiny;
+  Place(bottom,state,"",36,12,300,36);state.Font=tiny;
+  Place(bottom,test,"테스트 전송",346,12,105,36);
+  Place(bottom,start,"감시 시작",460,12,98,36);
+  query.TextChanged+=(s,e)=>Render();
+  find.Click+=(s,e)=>Search(!searching);
+  gear.Click+=(s,e)=>Settings(!configuring);
+  edit.Click+=(s,e)=>{hook.ReadOnly=false;hook.Focus();hook.SelectAll();};
+  KeyDown+=(s,e)=>{
+   if(e.Control&&e.KeyCode==Keys.F&&!configuring){Search(true);e.SuppressKeyPress=true;}
+   if(e.KeyCode==Keys.Escape){if(configuring)Settings(false);else if(searching)Search(false);e.SuppressKeyPress=true;}
+  };
+ }
+ void Search(bool show){
+  searching=show;query.Visible=show;
+  feed.SetBounds(0,show?98:50,574,show?274:322);
+  if(show){query.Focus();query.SelectAll();}else query.Clear();
+  Render();
+ }
+ void Settings(bool show){
+  if(show==configuring)return;
+  Search(false);configuring=show;dirty=show;
+  path.Text=activePath;hook.Text=activeHook;hook.ReadOnly=activeHook!="";
+  auto.Checked=File.Exists(link);updateBox.Checked=automatic;
+  hint.Text="GTNH 제작 알림  "+current.ToString(3)+"\n로그 파일은 GTNH 클라이언트의 logs 폴더에서 선택하세요.";
+  hint.ForeColor=muted;
+  path.SelectionStart=path.TextLength;path.ScrollToCaret();tips.SetToolTip(path,path.Text);
+  prefs.Visible=show;feed.Visible=find.Visible=!show;
+  Lock(busy);Render();
+ }
+ void ErrorText(string text){hint.ForeColor=red;hint.Text=text;}
+ void SaveSettings(){
+  string url=hook.Text.Trim();
+  if(!File.Exists(path.Text)){ErrorText("클라이언트의 latest.log를 선택하세요.");return;}
+  if(!ValidHook(url)){ErrorText("디스코드 웹후크 URL을 확인하세요.");return;}
+  try{
+   bool change=!string.Equals(activePath,path.Text,StringComparison.OrdinalIgnoreCase);
+   Craft replacement=null;
+   if(change&&watching){replacement=new Craft();replacement.Begin(path.Text);}
+   Directory.CreateDirectory(Path.GetDirectoryName(cfg));
+   if(auto.Checked)UpdateShortcut(exePath);
+   else if(File.Exists(link))File.Delete(link);
+   if(automatic!=updateBox.Checked)SetUpdates(updateBox.Checked);
+   var protectedData=ProtectedData.Protect(Encoding.UTF8.GetBytes(path.Text+"\n"+url),null,DataProtectionScope.CurrentUser);
+   var tmp=cfg+"."+Guid.NewGuid().ToString("N")+".tmp";
+   try{
+    File.WriteAllBytes(tmp,protectedData);
+    if(File.Exists(cfg))File.Replace(tmp,cfg,null);else File.Move(tmp,cfg);
+   }finally{if(File.Exists(tmp))File.Delete(tmp);}
+   bool first=!Configured;
+   activePath=path.Text;activeHook=url;
+   if(replacement!=null){craft=replacement;waiting=false;}
+   Settings(false);
+   if(first&&!watching)MonitorLog();else Note("설정을 저장했습니다.");
+  }catch(Exception ex){ErrorText("설정을 모두 적용하지 못했습니다. "+ex.GetType().Name+" · 경로와 권한을 확인하세요.");}
+ }
+ void SetUpdates(bool enabled){
+  Directory.CreateDirectory(Path.GetDirectoryName(cfg));
+  if(enabled){File.Delete(OffPath);updates.Start();}else{File.WriteAllText(OffPath,"off");updates.Stop();}
+  check.Checked=automatic=enabled;updateBox.Checked=enabled;
+ }
+ void Lock(bool b){
+  busy=b;if(closing)return;
+  heading.Text=configuring?"설정":"제작 알림";
+  gear.Text=configuring?"\uE72B":"\uE713";gear.AccessibleName=configuring?"돌아가기":"설정";
+  tips.SetToolTip(gear,gear.AccessibleName);
+  state.Text=watching?(waiting?"로그 연결 대기":"감시 중"):Configured?"감시 중지됨":"설정 필요";
+  lamp.ForeColor=watching?(waiting?C(0xffc46a):green):muted;
+  tray.Text=DisplayName+" • "+state.Text;
+  test.Text=configuring?"취소":"테스트 전송";test.Enabled=configuring||(!busy&&Configured);
+  start.Enabled=!busy;
+  start.Text=configuring?"저장":!Configured?"설정 열기":watching?"감시 중지":"감시 시작";
+  start.BackColor=configuring||!watching?C(0x4854b8):C(0x393b43);
+ }
  // GTNewHorizons organization logo, https://github.com/GTNewHorizons
  const string AvatarUrl="https://avatars.githubusercontent.com/u/12788076?v=4";
  // Offline Windows tray icon (32 and 16 px).
@@ -204,23 +431,12 @@ public class App:Form {
    Note("이름 변경 보류 • "+ex.GetType().Name);return;
   }
  }
- void SaveAuto(){
-  try{
-   if(auto.Checked){
-    UpdateShortcut(exePath);
-   }else if(File.Exists(link))File.Delete(link);
-   Note(auto.Checked?"로그인 자동 시작 등록됨":"로그인 자동 시작 해제됨");
-  }catch(Exception ex){
-   auto.Checked=File.Exists(link);
-   MessageBox.Show("자동 시작 설정 실패 • "+ex.GetType().Name+"\\n현재 감시는 계속됩니다.","GTNH 제작 알림");
-  }
- }
  void MonitorLog(){
   craft=new Craft();
-  if(File.Exists(path.Text))craft.Begin(path.Text);
+  if(File.Exists(activePath))craft.Begin(activePath);
   watching=true;waiting=false;Lock(false);timer.Start();
   tray.Text="GTNH 제작 알림 • 감시 중";
-  Note("감시 중 • X를 눌러도 트레이에서 계속 실행됩니다.");
+  Render();
  }
  public class RepoOwner {public long id {get;set;}}
  public class Repo {public RepoOwner owner {get;set;} public long id {get;set;}}
@@ -333,37 +549,23 @@ public class App:Form {
   finally{checking=false;}
  }
  public App(){
-  Font=new Font("Malgun Gothic",10);Text="GTNH 제작 알림 "+current.ToString(3);ClientSize=new Size(610,450);
+  Font=new Font("Malgun Gothic",10);Text=DisplayName;ClientSize=new Size(574,432);
   StartPosition=FormStartPosition.CenterScreen;FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
-  Place(new Label(),"GTNH 클라이언트 로그   /   Minecraft 폴더 → logs → latest.log",20,18,570);
-  Place(path,"",20,48,456);path.ReadOnly=true;Place(browse,"파일 선택",485,45,105);
-  Place(new Label(),"디스코드 웹후크 URL",20,94,570);
-  Place(hook,"",20,123,570);hook.UseSystemPasswordChar=true;
-  Place(test,"테스트 전송",20,171,275,42);Place(start,"저장하고 감시 시작",305,171,285,42);
-  log.Multiline=true;log.ReadOnly=true;log.ScrollBars=ScrollBars.Vertical;Place(log,"",20,282,570,146);
+  ControlsUI();
   try{if(File.Exists(cfg)){
    var data=Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(cfg),null,DataProtectionScope.CurrentUser)).Split('\n');
-   path.Text=data[0];hook.Text=data[1];
+   if(data.Length==2&&ValidHook(data[1])){activePath=data[0];activeHook=data[1];}
   }}catch{Note("저장된 설정을 읽지 못했습니다. 다시 입력하세요.");}
-  client.DefaultRequestHeaders.UserAgent.ParseAdd("GTNH-AE2-Discord/1.4");
-  Place(auto,"윈도우 로그인 시 자동 감시",20,231,290,34);
-  auto.Checked=File.Exists(link);
-  var save=new Button();Place(save,"자동 시작 설정 적용",315,231,275,34);
-  save.Click+=(s,e)=>{if(auto.Checked&&!watching){Note("먼저 감시 시작을 눌러 주세요.");return;}SaveAuto();};
+  client.DefaultRequestHeaders.UserAgent.ParseAdd("GTNH-AE2-Discord/1.5");
   Icon=new Icon(logoStream,32,32);tray.Icon=Icon;tray.Text="GTNH 제작 알림 • 대기";
   var menu=new ContextMenuStrip();
-  menu.Items.Add("설정 열기",null,(s,e)=>OpenSettings());
-  menu.Items.Add("업데이트 확인",null,async(s,e)=>{OpenSettings();await Check(true);});
-  var check=new ToolStripMenuItem("자동 업데이트"){CheckOnClick=true};
-  var off=Path.Combine(Path.GetDirectoryName(cfg),"updates.off");
-  check.Checked=automatic=!File.Exists(off);
-  check.CheckedChanged+=(s,e)=>{
-   try{
-    Directory.CreateDirectory(Path.GetDirectoryName(cfg));
-    automatic=check.Checked;
-    if(check.Checked){File.Delete(off);updates.Start();}else{File.WriteAllText(off,"off");updates.Stop();}
-    Note(check.Checked?"자동 업데이트 켜짐":"자동 업데이트 꺼짐");
-   }catch{Note("업데이트 설정 저장 실패");}
+  menu.Items.Add("제작 알림 열기",null,(s,e)=>OpenSettings());
+  menu.Items.Add("설정 열기",null,(s,e)=>{OpenSettings();Settings(true);});
+  menu.Items.Add("업데이트 확인",null,async(s,e)=>{OpenSettings();if(configuring){ErrorText("설정을 저장하거나 취소한 후 다시 확인하세요.");return;}Search(false);await Check(true);});
+  check.Checked=automatic=!File.Exists(OffPath);
+  check.Click+=(s,e)=>{
+   try{SetUpdates(!automatic);Note(automatic?"자동 업데이트 켜짐":"자동 업데이트 꺼짐");}
+   catch{Note("업데이트 설정 저장 실패");}
   };
   menu.Items.Add(check);
   updates.Tick+=async(s,e)=>await Check(false);
@@ -373,53 +575,57 @@ public class App:Form {
   menu.Items.Add("완전히 종료",null,(s,e)=>{quitting=true;Close();});
   tray.ContextMenuStrip=menu;tray.DoubleClick+=(s,e)=>OpenSettings();tray.Visible=true;
   FormClosing+=(s,e)=>{if(!quitting&&watching&&e.CloseReason==CloseReason.UserClosing){e.Cancel=true;Hide();}};
-  FormClosed+=(s,e)=>{closing=true;updates.Stop();timer.Stop();tray.Visible=false;tray.Dispose();client.Dispose();logoStream.Dispose();};
+  FormClosed+=(s,e)=>{closing=true;updates.Stop();timer.Stop();tray.Visible=false;tray.Dispose();client.Dispose();logoStream.Dispose();tips.Dispose();tiny.Dispose();strong.Dispose();caption.Dispose();};
   Resize+=(s,e)=>{if(watching&&WindowState==FormWindowState.Minimized)Hide();};
-  Note("감시 시작 후 자동 시작 설정을 적용하세요. 종료는 트레이 우클릭.");
-
-  hook.TextChanged+=(s,e)=>dirty=true;path.TextChanged+=(s,e)=>dirty=true;
-  browse.Click+=(s,e)=>{selecting=true;try{using(var d=new OpenFileDialog{Filter="Minecraft 로그|latest.log",Title="GTNH 클라이언트 로그 선택"})if(d.ShowDialog()==DialogResult.OK)path.Text=d.FileName;}finally{selecting=false;}};
-  test.Click+=async(s,e)=>{if(!Valid())return; Lock(true);try{await Send("🧪 **테스트 알림**\n"+Craft.Parse("[CHAT] Crafting of 1024 * Cosmic Neutronium Ingot finished in 01:32:15."));}finally{Lock(false);}};
-  start.Click+=(s,e)=>{
-   if(watching){timer.Stop();watching=false;tray.Text="GTNH 제작 알림 • 중지";Lock(false);Note("감시 중지");return;}
-   if(!Valid())return;
-   if(!File.Exists(path.Text)){Note("클라이언트의 latest.log 파일을 선택하세요.");return;}
+  browse.Click+=(s,e)=>{
+   selecting=true;
    try{
-    Directory.CreateDirectory(Path.GetDirectoryName(cfg));
-    File.WriteAllBytes(cfg,ProtectedData.Protect(Encoding.UTF8.GetBytes(path.Text+"\n"+hook.Text.Trim()),null,DataProtectionScope.CurrentUser));
-    dirty=false;MonitorLog();
-   }catch(Exception ex){Note("파일 또는 설정 접근 실패 • "+ex.GetType().Name);}
+    using(var d=new OpenFileDialog{Filter="Minecraft 로그|latest.log",Title="GTNH 클라이언트 로그 선택"})
+     if(d.ShowDialog()==DialogResult.OK){
+      path.Text=d.FileName;path.SelectionStart=path.TextLength;path.ScrollToCaret();tips.SetToolTip(path,path.Text);
+     }
+   }finally{selecting=false;}
+  };
+  test.Click+=async(s,e)=>{
+   if(configuring){Settings(false);return;}
+   if(busy||!Configured)return;
+   Search(false);Lock(true);
+   try{await Deliver(AddEntry("테스트 메시지","🧪 **테스트 알림**\n"+Craft.Parse("[CHAT] Crafting of 1024 * Cosmic Neutronium Ingot finished in 01:32:15.")));}
+   finally{Lock(false);}
+  };
+  start.Click+=(s,e)=>{
+   if(busy)return;
+   if(configuring){SaveSettings();return;}
+   if(!Configured){Settings(true);return;}
+   if(watching){timer.Stop();watching=false;Lock(false);Note("감시가 중지됐어요. 새 제작 완료 알림은 전송되지 않아요.");return;}
+   try{MonitorLog();}catch(Exception ex){Note("로그 연결 실패 • "+ex.GetType().Name);}
   };
   timer.Tick+=async(s,e)=>{
-   if(busy)return;busy=true;
+   if(busy)return;
    try{
-    var messages=craft.Read(path.Text);
-    if(waiting){Note("로그 다시 연결됨");waiting=false;}
-    if(messages.Count>0)Lock(true);foreach(var msg in messages){Note("제작 완료 감지");await Send(msg);}
-   }catch(Exception ex){if(!waiting)Note("로그 대기 중 • "+ex.GetType().Name);waiting=true;}
-   finally{Lock(false);}
+    var messages=craft.Read(activePath);
+    if(waiting){Note("로그 다시 연결됨");waiting=false;Lock(false);}
+    if(messages.Count==0)return;Lock(true);foreach(var msg in messages){if(closing)break;await Deliver(CraftEntry(msg));}
+   }catch(Exception ex){if(!waiting)Note("로그 대기 중 • "+ex.GetType().Name);waiting=true;Lock(false);}
+   finally{if(busy)Lock(false);}
   };
   if(oldFile!=null){
    var handle=Handle;
    if(resume){
-    if(!Valid()||path.Text.Length==0)throw new InvalidDataException();
+    if(!Configured)throw new InvalidDataException();
     watching=true;Lock(false);timer.Start();tray.Text="GTNH 제작 알림 • 감시 중";craft.pos=offset;craft.created=new DateTime(stamp,DateTimeKind.Utc);
     initialHide=hidden;
    }
    Note("업데이트 완료 • "+current.ToString(3));
   }
-  else if(Array.IndexOf(Environment.GetCommandLineArgs(),"--tray")>=0 && path.Text.Length>0 && Valid()){
+  else if(Array.IndexOf(Environment.GetCommandLineArgs(),"--tray")>=0 && Configured){
    try{var handle=Handle;MonitorLog();initialHide=true;}catch{Note("자동 감시 시작 실패. 로그 경로를 확인하세요.");}
   }
- }
- bool Valid(){
-  if(ValidHook(hook.Text.Trim()))return true;
-  Note("디스코드 웹후크 URL 형식을 확인하세요.");return false;
+  Lock(false);Render();
  }
  static bool ValidHook(string url){
   return url.Length<=512 && Regex.IsMatch(url,@"^https://(?:canary\.|ptb\.)?discord(?:app)?\.com/api/(?:v[0-9]+/)?webhooks/[0-9]+/[A-Za-z0-9_-]+\z");
  }
- void Lock(bool b){busy=b;test.Enabled=start.Enabled=!b;hook.Enabled=browse.Enabled=!watching&&!b;start.Text=watching?"감시 중지":"저장하고 감시 시작";}
  public static string Diagnose(Exception ex){
   string hint="연결 실패";
   var parts=new List<string>();
@@ -447,26 +653,28 @@ public class App:Form {
   }
   return hint+" • "+string.Join(" → ",parts);
  }
- async Task Send(string msg){
+ async Task<string> Send(string msg){
   try{
 #if UPDATE_TEST
-   throw new Exception("Unexpected outgoing notification during self-test");
+   await Task.Yield();return simulatedFailure?"HTTP 404":null;
 #else
    var json=new JavaScriptSerializer().Serialize(new{username="GTNH • AE2",avatar_url=AvatarUrl,content=msg,allowed_mentions=new{parse=new string[0]},flags=4});
    for(int i=0;i<3;i++){
     using(var body=new StringContent(json,Encoding.UTF8,"application/json"))
-    using(var r=await client.PostAsync(hook.Text.Trim()+"?wait=true",body)){
+    using(var r=await client.PostAsync(activeHook+"?wait=true",body)){
      int code=(int)r.StatusCode;
-     if(r.IsSuccessStatusCode){Note("디스코드 전송 성공");return;}
+     if(r.IsSuccessStatusCode)return null;
      if(i<2&&(code==429||code>=500)){await Task.Delay(3000*(i+1));continue;}
      string reason=code==404?"웹후크를 찾을 수 없습니다. URL을 다시 복사하세요.":code==401?"웹후크 인증 실패":code==403?"접근 거부":code==429?"요청 제한. 잠시 후 다시 시도하세요.":code>=500?"서버 오류":"웹후크와 채널을 확인하세요.";
-     Note("전송 실패 • HTTP "+code+" • "+reason);return;
+     return "HTTP "+code+" · "+reason;
     }
    }
+   return "응답을 확인하세요.";
 #endif
-  }catch(Exception ex){Note(Diagnose(ex));}
+  }catch(Exception ex){return Diagnose(ex);}
  }
 #if UPDATE_TEST
+ bool simulatedFailure;
  // CI only. No external connections or real settings.
  async void TestUpgrade(bool child){
   try{
@@ -480,10 +688,27 @@ public class App:Form {
        AllowedAsset(new Uri("http://github.com/"))||AllowedAsset(new Uri("https://github.com.example.org/")))throw new Exception("Filters");
     UpdateShortcut(exePath);
     File.WriteAllText(logPath,"history\n");
+    start.PerformClick();
+    if(!configuring)throw new Exception("First run");
+    auto.Checked=true;
     path.Text=logPath;hook.Text="https://discord.com/api/webhooks/123/test";
     start.PerformClick();
     if(!watching)throw new Exception("Monitor did not start");
-    timer.Stop();Hide();
+    timer.Stop();
+    Settings(true);hook.Text="invalid";Settings(false);
+    if(!Configured||hook.Text!=activeHook||!watching)throw new Exception("Settings cancel");
+    var testEntry=CraftEntry(Craft.Parse("[CHAT] Crafting of 1024 * Cosmic Neutronium Ingot finished in 1s."));
+    simulatedFailure=true;await Deliver(testEntry);
+    using(var screen=new Bitmap(feed.Width,feed.Height))feed.DrawToBitmap(screen,feed.ClientRectangle);
+    if(testEntry.error==null||retryBoxes.Count!=1)throw new Exception("Retry control");
+    simulatedFailure=false;await Deliver(testEntry);
+    if(testEntry.error!=null)throw new Exception("Retry failed");
+    Search(true);query.Text="cosmic";if(rows.Count!=1)throw new Exception("Search match");
+    query.Text="unmatched";if(rows.Count!=0)throw new Exception("Search miss");
+    Search(false);
+    AddEntry(new string('X',360));
+    if(rows[rows.Count-1].Item3<=Font.Height)throw new Exception("Long item wrapping");
+    Hide();
     File.AppendAllText(logPath,"[CHAT] Crafting of 2 * Circuit finished in 2s.\n");
     var b=File.ReadAllBytes(Path.Combine(dir,"next.bin"));
     string digest;
