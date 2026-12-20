@@ -12,7 +12,7 @@ using System.Web.Script.Serialization;
 using System.Collections.Generic;
 
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
-[assembly: System.Reflection.AssemblyVersion("1.5.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.6.0.0")]
 [assembly: System.Reflection.AssemblyTitle("GTNH 제작 알림")]
 [assembly: System.Reflection.AssemblyProduct("GTNH 제작 알림")]
 [assembly: System.Reflection.AssemblyDescription("GTNH AE2 자동 제작 완료 알림")]
@@ -21,6 +21,64 @@ public class Craft {
   var m=Regex.Match(Regex.Replace(line,"§[0-9a-fklmnor]","",RegexOptions.IgnoreCase),@"^(?:\[[^\]\r\n]{1,128}\]\s*){0,5}(?::\s*)?\[CHAT\]\s*(?:\[AE2\]\s*)?Crafting of\s+([\d,]+)\s*[*×x]\s*(.{1,400}?)\s+finished in\s+(.{1,80}?)\.?\s*$",RegexOptions.IgnoreCase);
   if(!m.Success)return null;
   return "✅ **AE2 제작 완료**\n"+m.Groups[2].Value+" × "+m.Groups[1].Value+"\n소요 시간  "+m.Groups[3].Value;
+ }
+ // Only recognize game-generated lines. Never relay raw log lines or host addresses.
+ static readonly Regex logPrefix=new Regex(@"^(?:\[[^\]\r\n]{1,128}\]\s*){1,5}:\s*(.*)$");
+ static readonly Regex power=new Regex(@"^(?<name>[^<>\r\n]{1,140}?) at (?<coord>[^<>\r\n]{1,95}?) in (?<dim>[^<>\r\n]{1,60}?) powerfailed [\d,]+ times? .{1,70} ago[.!]?$",RegexOptions.IgnoreCase);
+ public static string Alert(string line){
+  if(line.Length>8192||line.IndexOf('\u001f')>=0)return null;
+  string s=Regex.Replace(line.TrimEnd('\r'),"§[0-9a-fklmnor]","",RegexOptions.IgnoreCase);
+  var p=logPrefix.Match(s);
+  if(p.Success)s=p.Groups[1].Value;
+  if(s.StartsWith("[CHAT] ")){
+   string chat=s.Substring(7).Trim();
+   if(chat.StartsWith("- ")||chat.StartsWith("<")||chat.Contains("[CHAT]"))return null;
+   var m=power.Match(chat);
+   if(m.Success){
+    var nums=Regex.Matches(m.Groups["coord"].Value,@"-?\d[\d,]*");
+    if(nums.Count!=3)return null;
+    return "P\u001f"+m.Groups["name"].Value+"\u001f"+m.Groups["coord"].Value+" · "+m.Groups["dim"].Value;
+   }
+   if(Regex.IsMatch(chat,@"^(?:\[GT(?:5U)?\] )?Power ?Fail(?:ure)?[!.]?$",RegexOptions.IgnoreCase))
+    return "P\u001f전력 부족\u001f기계 정보 없음";
+   return null;
+  }
+  if(!p.Success||line.Contains("[CHAT]"))return null;
+  if(Regex.IsMatch(s,@"^(?:\[[^\]]+\] )?Client side (?:modded|vanilla) connection established\b|^Connecting to .+, \d+$",RegexOptions.IgnoreCase))return "C";
+  if(Regex.IsMatch(s,@"^(?:\[[^\]]+\] )?(?:Client side (?:modded|vanilla) connection closed|Disconnected from (?:the )?server|Lost connection to (?:the )?server|Connection lost|Disconnected:|Connection closed by remote host|Server disconnected|Kicked from server|Failed to connect to the server)(?:\b|\s|$)",RegexOptions.IgnoreCase))return "D";
+  if(Regex.IsMatch(s,@"^(?:Reported exception thrown!|Unreported exception thrown!|#@!@# Game crashed!|Minecraft has crashed!|This crash report has been saved to:|Crash report saved to:)",RegexOptions.IgnoreCase))return "X";
+  if(Regex.IsMatch(s,@"^(?:Stopping!|Stopping game!|Shutting down Minecraft[.!]?)\s*$",RegexOptions.IgnoreCase))return "Q";
+  return null;
+ }
+ readonly Dictionary<string,DateTime> recent=new Dictionary<string,DateTime>();
+ public bool Allow(string msg,DateTime now){
+  if(msg=="C"){recent.Remove("D");recent.Remove("exit");return false;}
+  if(msg.StartsWith("✅"))return true;
+  string key=msg.StartsWith("P\u001f")?msg.Substring(msg.LastIndexOf('\u001f')):msg=="D"?"D":"exit";
+  DateTime until;
+  if(recent.TryGetValue(key,out until)&&until>now)return false;
+  if(recent.Count>=1024)recent.Clear();
+  recent[key]=now.AddSeconds(msg=="D"?30:60);return true;
+ }
+ // A held writer handle is evidence of a live log. Silence alone is never an exit.
+ bool writer,ended;
+ DateTime released;
+ public bool WriterEnded(bool held,DateTime now){
+  if(held){writer=true;released=default(DateTime);if(ended)recent.Remove("exit");ended=false;return false;}
+  if(!writer||ended)return false;
+  if(released==default(DateTime))released=now;
+  if((now-released).TotalSeconds<15)return false;
+  ended=true;return true;
+ }
+ DateTime nextPoll;
+ public bool PollClosed(string path){
+  var now=DateTime.UtcNow;
+  if(now<nextPoll||Environment.OSVersion.Platform!=PlatformID.Win32NT)return false;
+  nextPoll=now.AddSeconds(3);
+  try{using(var f=File.Open(path,FileMode.Open,FileAccess.Read,FileShare.Read|FileShare.Delete))return WriterEnded(false,now);}
+  catch(IOException e){if((e.HResult&65535)==32)WriterEnded(true,now);}
+  catch(UnauthorizedAccessException){}
+  return false;
  }
  public long pos; public DateTime created;
  public void Begin(string path){
@@ -38,8 +96,10 @@ public class Craft {
    if(last<0){if(n==buf.Length)pos+=n;return list;}
    pos+=last+1;
    foreach(var line in Encoding.UTF8.GetString(buf,0,last+1).Split('\n')){
-    if(line.Length>8192||!line.Contains("[CHAT]"))continue;
-    string msg=Parse(line);if(msg!=null)list.Add(msg);
+    if(line.Length>8192||line.Length==0)continue;
+    string msg=line.Contains("[CHAT]")?Parse(line):null;
+    if(msg==null)msg=Alert(line);
+    if(msg!=null&&Allow(msg,DateTime.UtcNow))list.Add(msg);
    }
   }
   return list;
@@ -76,8 +136,682 @@ public class App:Form {
  class Entry {
   public DateTime time=DateTime.Now;
   public string body,details="",payload,error;
-  public bool sending;
+  public bool sending,testOnly;
+  public int kind;
+  public string item,count,elapsed;
+  public Bitmap icon;
  }
+ // Exact English item labels mapped to pinned upstream GTNH textures.
+ static readonly Dictionary<string,string> sprites=Catalog();
+ static Dictionary<string,string> Catalog(){
+  var map=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
+  const string gt="https://raw.githubusercontent.com/GTNewHorizons/GT5-Unofficial/280266dc81bd7dabefa0f0fb4fc7b20bbaae172b/src/main/resources/assets/gregtech/textures/items/gt.metaitem.";
+  const string av="https://raw.githubusercontent.com/GTNewHorizons/Avaritia/07843654fdb1668709cd119aff63925166ed8010/src/main/resources/assets/avaritia/textures/items/resource_";
+  foreach(string line in @"Copper GT Credit|01/0
+Cupronickel GT Credit|01/1
+Silver GT Credit|01/2
+Gold GT Credit|01/3
+Platinum GT Credit|01/4
+Osmium GT Credit|01/5
+Naquadah GT Credit|01/6
+Neutronium GT Credit|01/7
+Ancient Gold Coin|01/8
+Doge Coin|01/9
+Chocolate Coin|01/10
+Iron Minecart Wheels|01/100
+Steel Minecart Wheels|01/101
+Compressed Fireclay|01/110
+Firebrick|01/111
+Empty Shape Plate|01/300
+Mold (Plate)|01/301
+Mold (Casing)|01/302
+Mold (Gear)|01/303
+Mold (Coinage)|01/304
+Mold (Bottle)|01/305
+Mold (Ingot)|01/306
+Mold (Ball)|01/307
+Mold (Block)|01/308
+Mold (Nuggets)|01/309
+Mold (Buns)|01/310
+Mold (Bread)|01/311
+Mold (Baguette)|01/312
+Mold (Cylinder)|01/313
+Mold (Anvil)|01/314
+Mold (Name)|01/315
+Mold (Arrow Head)|01/316
+Mold (Small Gear)|01/317
+Mold (Rod)|01/318
+Mold (Bolt)|01/319
+Mold (Round)|01/320
+Mold (Screw)|01/321
+Mold (Ring)|01/322
+Mold (Long Rod)|01/323
+Mold (Rotor)|01/324
+Mold (Turbine Blade)|01/325
+Mold (Tiny Pipe)|01/326
+Mold (Small Pipe)|01/327
+Mold (Normal Pipe)|01/328
+Mold (Large Pipe)|01/329
+Mold (Huge Pipe)|01/330
+Mold (Drill Head)|01/331
+Slicer Blade (Flat)|01/398
+Slicer Blade (Stripes)|01/399
+Empty Plastic Fuel Can|01/400
+Plastic Fuel Can|01/401
+Empty Spray Can|01/402
+Empty Thermos Can|01/404
+Large Steel Fluid Cell|01/405
+Large Tungstensteel Fluid Cell|01/406
+Large Aluminium Fluid Cell|01/407
+Large Stainless Steel Fluid Cell|01/408
+Large Titanium Fluid Cell|01/409
+Large Rhodium-Plated Palladium Fluid Cell|01/410
+Large Iridium Fluid Cell|01/411
+Large Osmium Fluid Cell|01/412
+Large Neutronium Fluid Cell|01/413
+Empty Spray Can Solvent Canister|01/467
+Match|01/471
+Match Box|01/472
+Match Box (Full)|01/473
+Lighter (Empty)|01/474
+Lighter|01/475
+Lighter (Full)|01/476
+Platinum Lighter (Empty)|01/477
+Platinum Lighter|01/478
+Platinum Lighter (Full)|01/479
+Heavy Duty Alloy Ingot T1|01/462
+Heavy Duty Alloy Ingot T2|01/463
+Heavy Duty Alloy Ingot T3|01/464
+Iridium Alloy Ingot|01/480
+Printed Pages|01/481
+Magic Paper|01/482
+Enchanted Page|01/483
+Enchanted Pages|01/484
+Punch Card|01/485
+Punched Card|01/486
+Schematic|01/490
+Schematic (Crafting)|01/491
+Schematic (1x1)|01/495
+Schematic (2x2)|01/496
+Schematic (3x3)|01/497
+Schematic (Dusts)|01/498
+Schematic (Small Dusts)|01/492
+Small Battery Hull|01/500
+Medium Battery Hull|01/501
+Large Battery Hull|01/502
+Tantalum Capacitor|01/499
+Small Acid Battery|01/510
+Small Mercury Battery|01/511
+Small Cadmium Battery|01/517
+Small Lithium Battery|01/518
+Small Sodium Battery|01/519
+Medium Acid Battery|01/520
+Medium Mercury Battery|01/521
+Medium Cadmium Battery|01/527
+Medium Lithium Battery|01/528
+Medium Sodium Battery|01/529
+Large Acid Battery|01/530
+Large Mercury Battery|01/531
+Large Cadmium Battery|01/537
+Large Lithium Battery|01/538
+Large Sodium Battery|01/539
+Lapotronic Energy Orb|01/597
+Zero Point Module|01/598
+Lapotronic Energy Orb Cluster|01/599
+Ultimate Battery|01/605
+Really Ultimate Battery|01/609
+Energy Module|01/736
+Energy Cluster|01/737
+Electric Motor (LV)|01/600
+Electric Motor (MV)|01/601
+Electric Motor (HV)|01/602
+Electric Motor (EV)|01/603
+Electric Motor (IV)|01/604
+Electric Motor (LuV)|01/606
+Electric Motor (ZPM)|01/607
+Electric Motor (UV)|01/608
+Electric Motor (UHV)|01/596
+Electric Motor (UEV)|01/595
+Electric Motor (UIV)|01/17
+Electric Motor (UMV)|01/18
+Electric Motor (UXV)|01/19
+Electric Motor (MAX)|01/20
+Giga Chad Token|01/416
+Electric Piston (LV)|01/640
+Electric Piston (MV)|01/641
+Electric Piston (HV)|01/642
+Electric Piston (EV)|01/643
+Electric Piston (IV)|01/644
+Electric Piston (LuV)|01/645
+Electric Piston (ZPM)|01/646
+Electric Piston (UV)|01/647
+Electric Piston (UHV)|01/648
+Electric Piston (UEV)|01/649
+Electric Piston (UIV)|01/21
+Electric Piston (UMV)|01/22
+Electric Piston (UXV)|01/23
+Electric Piston (MAX)|01/24
+Electric Pump (LV)|01/610
+Electric Pump (MV)|01/611
+Electric Pump (HV)|01/612
+Electric Pump (EV)|01/613
+Electric Pump (IV)|01/614
+Electric Pump (LuV)|01/615
+Electric Pump (ZPM)|01/616
+Electric Pump (UV)|01/617
+Electric Pump (UHV)|01/618
+Electric Pump (UEV)|01/619
+Electric Pump (UIV)|01/25
+Electric Pump (UMV)|01/26
+Electric Pump (UXV)|01/27
+Electric Pump (MAX)|01/28
+Steam Valve (LV)|01/620
+Steam Valve (MV)|01/621
+Steam Valve (HV)|01/622
+Steam Valve (EV)|01/623
+Steam Valve (IV)|01/624
+Fluid Regulator (LV)|01/660
+Fluid Regulator (MV)|01/661
+Fluid Regulator (HV)|01/662
+Fluid Regulator (EV)|01/663
+Fluid Regulator (IV)|01/664
+Fluid Regulator (LuV)|01/665
+Fluid Regulator (ZPM)|01/666
+Fluid Regulator (UV)|01/667
+Fluid Regulator (UHV)|01/49
+Fluid Regulator (UEV)|01/50
+Fluid Regulator (UIV)|01/51
+Fluid Regulator (UMV)|01/52
+Fluid Regulator (UXV)|01/53
+Fluid Regulator (MAX)|01/54
+Fluid Filter Cover|01/669
+Filtered Conveyor Cover (Export)|01/270
+Filtered Conveyor Cover (Import)|01/271
+Item Filter Cover|01/273
+Fluid Limiter Cover|01/272
+Conveyor Module (LV)|01/630
+Conveyor Module (MV)|01/631
+Conveyor Module (HV)|01/632
+Conveyor Module (EV)|01/633
+Conveyor Module (IV)|01/634
+Conveyor Module (LuV)|01/635
+Conveyor Module (ZPM)|01/636
+Conveyor Module (UV)|01/637
+Conveyor Module (UHV)|01/638
+Conveyor Module (UEV)|01/639
+Conveyor Module (UIV)|01/29
+Conveyor Module (UMV)|01/30
+Conveyor Module (UXV)|01/31
+Conveyor Module (MAX)|01/32
+Robot Arm (LV)|01/650
+Robot Arm (MV)|01/651
+Robot Arm (HV)|01/652
+Robot Arm (EV)|01/653
+Robot Arm (IV)|01/654
+Robot Arm (LuV)|01/655
+Robot Arm (ZPM)|01/656
+Robot Arm (UV)|01/657
+Robot Arm (UHV)|01/658
+Robot Arm (UEV)|01/659
+Robot Arm (UIV)|01/33
+Robot Arm (UMV)|01/34
+Robot Arm (UXV)|01/35
+Robot Arm (MAX)|01/36
+Quantum Eye|01/724
+Quantum Star|01/725
+Gravi Star|01/726
+Emitter (LV)|01/680
+Emitter (MV)|01/681
+Emitter (HV)|01/682
+Emitter (EV)|01/683
+Emitter (IV)|01/684
+Emitter (LuV)|01/685
+Emitter (ZPM)|01/686
+Emitter (UV)|01/687
+Emitter (UHV)|01/688
+Emitter (UEV)|01/689
+Emitter (UIV)|01/37
+Emitter (UMV)|01/38
+Emitter (UXV)|01/39
+Emitter (MAX)|01/40
+Sensor (LV)|01/690
+Sensor (MV)|01/691
+Sensor (HV)|01/692
+Sensor (EV)|01/693
+Sensor (IV)|01/694
+Sensor (LuV)|01/695
+Sensor (ZPM)|01/696
+Sensor (UV)|01/697
+Sensor (UHV)|01/698
+Sensor (UEV)|01/699
+Sensor (UIV)|01/41
+Sensor (UMV)|01/42
+Sensor (UXV)|01/43
+Sensor (MAX)|01/44
+Field Generator (LV)|01/670
+Field Generator (MV)|01/671
+Field Generator (HV)|01/672
+Field Generator (EV)|01/673
+Field Generator (IV)|01/674
+Field Generator (LuV)|01/675
+Field Generator (ZPM)|01/676
+Field Generator (UV)|01/677
+Field Generator (UHV)|01/678
+Field Generator (UEV)|01/679
+Field Generator (UIV)|01/45
+Field Generator (UMV)|01/46
+Field Generator (UXV)|01/47
+Field Generator (MAX)|01/48
+Hyper-Stable Self-Healing Adhesive|01/427
+Superconductor Rare-Earth Composite|01/428
+Black Body Naquadria Supersolid|01/429
+Vacuum Tube|01/700
+Integrated Logic Circuit|01/701
+Good Electronic Circuit|01/702
+Processor Assembly|01/703
+Workstation|01/704
+Mainframe|01/705
+Nano Mainframe|01/706
+Data Orb|01/707
+Cover Copy/Paste tool|01/709
+Coated Circuit Board|01/710
+Epoxy Circuit Board|01/711
+Multilayer Fiber-Reinforced Circuit Board|01/712
+Engraved Crystal Chip|01/713
+Engraved Lapotron Chip|01/714
+Living Crystal Chip|01/668
+Diode|01/715
+Resistor|01/716
+Transistor|01/717
+Capacitor|01/718
+Phenolic Circuit Board|01/719
+Fiber-Reinforced Circuit Board|01/720
+Diamond Sawblade|01/721
+Diamond Grinding Head|01/722
+Tungsten Grinding Head|01/723
+Lock Upgrade|01/728
+Item Filter|01/729
+Machine Controller Cover|01/730
+Activity Detector Cover|01/731
+Fluid Detector Cover|01/732
+Item Detector Cover|01/733
+Energy Detector Cover|01/734
+Player Detector Cover|01/735
+Fluid Storage Monitor Cover|01/577
+Basic Item Holder|01/380
+Good Item Holder|01/381
+Advanced Item Holder|01/382
+Debug Wireless Energy Cover|01/397
+Computer Monitor Cover|01/740
+Crafting Table Cover|01/744
+Drain Module Cover|01/745
+Shutter Module Cover|01/749
+Solar Panel|01/750
+Solar Panel (8V)|01/751
+Solar Panel (LV)|01/752
+Solar Panel (MV)|01/753
+Solar Panel (HV)|01/754
+Solar Panel (EV)|01/755
+Solar Panel (IV)|01/756
+Solar Panel (LuV)|01/757
+Solar Panel (ZPM)|01/758
+Solar Panel (UV)|01/759
+Debug Scanner|01/761
+Portable Scanner|01/762
+GregTech Sensor Kit|01/763
+BrainTech Aerospace Advanced Reinforced Duct Tape FAL-84|01/764
+Mc Guffium 239|01/765
+Redstone Transmitter|01/741
+Redstone Receiver|01/746
+Wireless Machine Controller Cover|01/747
+Advanced Wireless Machine Controller Cover|01/760
+Needs Maintenance Cover|01/748
+Steam Regulator (LV)|01/332
+Steam Regulator (MV)|01/333
+Steam Regulator (HV)|01/334
+Steam Regulator (EV)|01/335
+Steam Regulator (IV)|01/336
+Black Hole Seed|01/418
+Black Hole Collapser|01/419
+Superstable Black Hole Seed|01/420
+Supermassive Black Hole Seed|01/421
+Wetware Lifesupport Circuit Board|03/6
+Plastic Circuit Board|03/7
+Bio Circuit Board|03/8
+SMD Resistor|03/11
+Glass Tube|03/12
+Small Coil|03/14
+SMD Diode|03/16
+SMD Transistor|03/18
+SMD Capacitor|03/20
+Glass Fiber|03/21
+Petri Dish|03/22
+Reinforced Glass Tube|03/23
+Advanced SMD Resistor|03/24
+Advanced SMD Diode|03/25
+Advanced SMD Transistor|03/26
+Advanced SMD Capacitor|03/27
+Optical SMD Resistor|03/178
+Optical SMD Diode|03/179
+Optical SMD Transistor|03/180
+Optical SMD Capacitor|03/181
+SMD Inductor|03/182
+Advanced SMD Inductor|03/183
+Optical SMD Inductor|03/184
+Monocrystalline Silicon Boule|03/30
+Phosphorus doped Monocrystalline Silicon Boule|03/31
+Naquadah doped Monocrystalline Silicon Boule|03/32
+Europium doped Monocrystalline Silicon Boule|03/150
+Americium doped Monocrystalline Silicon Boule|03/152
+Optically Enriched Crystalline Boule|03/721
+Wafer|03/33
+Phosphorus doped Wafer|03/34
+Naquadah doped Wafer|03/35
+Europium doped Wafer|03/151
+Americium doped Wafer|03/153
+Photonically Prepared Wafer|03/722
+Photonically Enhanced Wafer|03/723
+Infinite Wafer|03/276
+Logic IC (Wafer)|03/36
+Logic IC|03/37
+Random Access Memory Chip (Wafer)|03/38
+Random Access Memory Chip|03/39
+NAND Memory Chip (Wafer)|03/40
+NAND Memory Chip|03/41
+NOR Memory Chip (Wafer)|03/42
+NOR Memory Chip|03/43
+Central Processing Unit (Wafer)|03/44
+Central Processing Unit|03/45
+SoC Wafer|03/46
+SoC|03/47
+ASoC Wafer|03/48
+ASoC|03/49
+PIC Wafer|03/50
+Power IC|03/51
+HPIC Wafer|03/52
+High Power IC|03/53
+NanoCPU Wafer|03/54
+Nanocomponent Central Processing Unit|03/55
+QBit Wafer|03/56
+QBit Processing Unit|03/57
+UHPIC Wafer|03/58
+Ultra High Power IC|03/59
+Simple SoC Wafer|03/60
+Simple SoC|03/61
+ULPIC Wafer|03/62
+Ultra Low Power IC|03/63
+LPIC Wafer|03/64
+Low Power IC|03/65
+NPIC Wafer|03/160
+Nano Power IC|03/161
+PPIC Wafer|03/162
+Piko Power IC|03/163
+QPIC Wafer|03/164
+Quantum Power IC|03/165
+Living Bio Wafer|03/188
+Living Bio Chip|03/189
+Raw Advanced Crystal Chip|03/68
+Raw Crystal Chip|03/69
+Crystal Processing Unit|03/70
+Crystal SoC|03/71
+Neuro Processing Unit|03/72
+Stemcells|03/73
+Raw Crystal Chip Parts|03/74
+Biocells|03/76
+Bio Processing Unit|03/77
+Raw Exposed Optical Chip|03/724
+NAND Chip|03/75
+Microprocessor|03/78
+Integrated Processor|03/80
+Good Integrated Circuit|03/79
+Nano Processor|03/82
+Nano Assembly|03/83
+Nano Supercomputer|03/84
+Quantum Processor|03/85
+Quantum Assembly|03/86
+Quantum Supercomputer|03/87
+Quantum Mainframe|03/88
+Crystal Processor|03/89
+Crystal Assembly|03/96
+Crystal Supercomputer|03/90
+Crystal Mainframe|03/91
+Wetware Processor|03/92
+Wetware Assembly|03/93
+Wetware Supercomputer|03/94
+Wetware Mainframe|03/95
+Bioware Processor|03/97
+Bioware Assembly|03/98
+Bioware Supercomputer|03/99
+Bioware Mainframe|03/120
+Circuit Board|03/100
+Good Circuit Board|03/101
+Advanced Circuit Board|03/102
+More Advanced Circuit Board|03/103
+Elite Circuit Board|03/104
+Extreme Wetware Lifesupport Circuit Board|03/105
+Better Circuit Board|03/106
+Ultra Bio Mutated Circuit Board|03/107
+Optical Circuit Board|03/728
+Exotic Circuit Board|03/729
+Cosmic Circuit Board|03/730
+Temporally Transcendent Circuit Board|03/731
+Optical Processor|03/154
+Optical Assembly|03/155
+Optical Supercomputer|03/156
+Optical Mainframe|03/157
+Exotic Processor|03/166
+Exotic Assembly|03/167
+Exotic Supercomputer|03/168
+Exotic Mainframe|03/169
+Cosmic Processor|03/170
+Cosmic Assembly|03/171
+Cosmic Supercomputer|03/172
+Cosmic Mainframe|03/173
+Temporally Transcendent Processor|03/174
+Temporally Transcendent Assembly|03/175
+Temporally Transcendent Supercomputer|03/176
+Temporally Transcendent Mainframe|03/177
+Tube Wires|03/110
+Solar Panel (UHV)|03/130
+Solar Panel (UEV)|03/131
+Solar Panel (UIV)|03/132
+Ultra Low Voltage Coil|03/140
+Low Voltage Coil|03/141
+Medium Voltage Coil|03/142
+High Voltage Coil|03/143
+Extreme Voltage Coil|03/144
+Insane Voltage Coil|03/145
+Ludicrous Voltage Coil|03/146
+ZPM Voltage Coil|03/147
+Ultimate Voltage Coil|03/148
+Highly Ultimate Voltage Coil|03/149
+Extremely Ultimate Voltage Coil|03/259
+Insanely Ultimate Voltage Coil|03/260
+Mega Ultimate Voltage Coil|03/261
+Extended Mega Ultimate Voltage Coil|03/262
+Maximum Voltage Coil|03/263
+Gallium Arsenide Crystal|03/190
+Small Gallium Arsenide Crystal|03/191
+Kevlar Fiber|03/192
+Woven Kevlar|03/193
+Spinneret|03/194
+Upgrade Frame|03/199
+Acceleration Upgrade x2|03/200
+Acceleration Upgrade x4|03/201
+Acceleration Upgrade x8|03/202
+Acceleration Upgrade x16|03/203
+Acceleration Upgrade x32|03/204
+Acceleration Upgrade x64|03/205
+Acceleration Upgrade x128|03/206
+Acceleration Upgrade x256|03/207
+Upgraded Acceleration Upgrade x256|03/208
+Production Upgrade|03/209
+Plains Emulation Upgrade|03/210
+Light Upgrade|03/211
+Flowering Upgrade|03/212
+Winter Emulation Upgrade|03/213
+Dryer Upgrade|03/214
+Automation Upgrade|03/215
+Humidifier Upgrade|03/216
+HELL Emulation Upgrade|03/217
+Pollen Scrubber Upgrade|03/218
+Desert Emulation Upgrade|03/219
+Cooler Upgrade|03/220
+Lifespan Upgrade|03/221
+Seal Upgrade|03/222
+Genetic Stabilizer Upgrade|03/223
+Jungle Emulation Upgrade|03/224
+Territory Upgrade|03/225
+Ocean Emulation Upgrade|03/226
+Open Sky Upgrade|03/227
+Heater Upgrade|03/228
+Sieve Upgrade|03/229
+Night Upgrade|03/231
+Nuclear Star|03/230
+Pseudo Star|03/264
+Metrics Transmitter Cover|03/232
+Activated Carbon Filter Mesh|03/233
+Empty Quark Release Catalyst Housing|03/234
+Up Quark Releasing Catalyst|03/235
+Down Quark Releasing Catalyst|03/236
+Strange Quark Releasing Catalyst|03/237
+Charm Quark Releasing Catalyst|03/238
+Bottom Quark Releasing Catalyst|03/239
+Top Quark Releasing Catalyst|03/240
+Unaligned Quark Releasing Catalyst|03/241
+Optical CPU Containment Housing|03/727
+Optically Perfected CPU|03/726
+Optically Compatible Memory|03/725
+Timepiece|03/757
+Transdimensional Alignment Matrix|03/758
+Thermal Superconductor|03/759
+Relativistic Heat Capacitor|03/760
+Phononic Seed Crystal|03/761
+Harmonic Compound|03/762
+Heavy Hellish Mud|03/242
+Netherite Scrap Seed|03/243
+Brittle Netherite Scrap|03/244
+Netherite Nanoparticles|03/245
+Intensely Bonded Netherite Nanoparticles|03/246
+Hot Netherite Scrap|03/247
+Beryllium Shielding Plate|03/255
+Alumina Support Ring|03/253
+Raw Alumina Support Ring|03/254
+Prismarine Precipitate|03/248
+Dim Prismarine|03/265
+Prismatic Crystal|03/249
+Radiation-Proof Prismatic Naquadah Composite Sheet|03/250
+Naquarite Universal Insulator Foil|03/251
+Manafly|03/252
+Basic Armor Chip|03/256
+Advanced Armor Chip|03/257
+Exotic Armor Chip|03/258
+Stable Baryon Containment Unit|03/300
+Stable Lepton Containment Unit|03/301
+Stable Meson Containment Unit|03/302
+Stable Boson Containment Unit|03/303
+Stable Empty Containment Unit|03/304
+Basic Electronic Circuit|03/305
+Advanced Integrated Circuit|03/306
+FPIC Wafer|03/266
+Femto Power IC|03/267
+APIC Wafer|03/268
+Atto Power IC|03/269
+ZPIC Wafer|03/270
+Zepto Power IC|03/271
+YPIC Wafer|03/272
+Yocto Power IC|03/273
+PlPIC Wafer|03/274
+Planck Power IC|03/275
+Gravitational Lens|03/277
+Calabi-Yau Manifold|03/278
+Raw Manifold Bud|03/279
+Blossoming Manifold Bud|03/280
+Pulsating Microcosmic Wire Strands|03/281
+Unbound Microcosmic Wire Strands|03/282
+Macrocosmic Wire Strands|03/283
+Isolated Macrocosmic Wire Strands|03/284
+Lost Quantum Mainframe Rack|03/285
+Realized Quantum Mainframe Rack|03/286".Split('\n')){
+   var v=line.Trim().Split('|');if(v.Length==2)map[v[0]]=gt+v[1]+".png";
+  }
+  map["Cosmic Neutronium Ingot"]=av+"neutronium_ingot_clean.png";
+  map["Crystal Matrix Ingot"]=av+"crystal_matrix_ingot.png";
+  map["Cosmic Neutronium Nugget"]=av+"neutron_nugget.png";
+  map["Pile of Cosmic Neutrons"]=av+"neutron_pile.png";
+  map["Neutronium Gear"]=av+"neutronium_gear.png";
+  map["Infinity Ingot"]=av+"infinity_ingot.png";
+  map["Infinity Catalyst"]=av+"infinity_catalyst.png";
+  return map;
+ }
+ static string ItemUrl(string name){
+  string url;return sprites.TryGetValue(name.Trim().Trim('[',']'),out url)?url:null;
+ }
+ readonly HttpClient art=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false}){Timeout=TimeSpan.FromSeconds(3),MaxResponseContentBufferSize=131072};
+ readonly Dictionary<string,Bitmap> cache=new Dictionary<string,Bitmap>();
+ static Bitmap Frame(byte[] bytes){
+  if(bytes.Length<32||BitConverter.ToUInt32(bytes,0)!=0x474e5089||bytes[16]!=0||bytes[17]!=0||bytes[18]!=0||bytes[19]<8||bytes[19]>64||bytes[20]!=0||bytes[21]!=0||bytes[22]>16)return null;
+  using(var stream=new MemoryStream(bytes))
+  using(var original=new Bitmap(stream)){
+   if(original.Height<original.Width)return null;
+   var image=new Bitmap(48,48);
+   using(var g=Graphics.FromImage(image)){
+    g.InterpolationMode=System.Drawing.Drawing2D.InterpolationMode.NearestNeighbor;
+    g.PixelOffsetMode=System.Drawing.Drawing2D.PixelOffsetMode.Half;
+    g.DrawImage(original,new Rectangle(0,0,48,48),0,0,original.Width,original.Width,GraphicsUnit.Pixel);
+   }
+   return image;
+  }
+ }
+ async Task<Bitmap> LoadIcon(string name){
+  var url=ItemUrl(name);if(url==null)return null;
+  Bitmap image;
+  if(cache.TryGetValue(url,out image))return image;
+#if !UPDATE_TEST
+  try{
+   var bytes=await art.GetByteArrayAsync(url);
+   if(closing)return null;
+   image=Frame(bytes);
+   if(image!=null)cache[url]=image;
+   return image;
+  }catch{return null;}
+#else
+  await Task.Yield();return null;
+#endif
+ }
+ static string Limited(string text){
+  if(text.Length<=256)return text;
+  return text.Substring(0,char.IsHighSurrogate(text[254])?254:255)+"…";
+ }
+ static object Field(string key,string text){return new{name=key,value=text,inline=true};}
+ static string Embed(Entry x,bool image){
+  string author=x.item??x.body;
+  var fields=new List<object>();
+  if(x.item!=null){
+   fields.Add(Field("제작 수량",x.count));fields.Add(Field("소요 시간",x.elapsed));
+   if(author.Length>256)fields.Add(Field("전체 이름",author));
+  }else if(x.details.Length>0)fields.Add(Field(x.kind==1?"위치":"상태",x.details));
+  int[] colors={0x50c897,0xf05f61,0xf39b52,0x8099dd,0xe25676};
+  string[] labels={"AE2 제작 완료","Power Fail","서버 연결","게임 종료","비정상 종료"};
+  object by=image?(object)new{name=Limited(author),icon_url="attachment://item.png"}:new{name=Limited(author)};
+  var embed=new{author=by,color=colors[x.kind],fields=fields.ToArray(),footer=new{text=(x.testOnly?"테스트 · ":"")+labels[x.kind]+"  ·  "+x.time.ToString("HH:mm:ss")}};
+  return new JavaScriptSerializer().Serialize(new{username="GTNH • AE2",avatar_url=AvatarUrl,embeds=new[]{embed},allowed_mentions=new{parse=new string[0]}});
+ }
+ static HttpContent RequestBody(Entry x,bool attach){
+  var body=new StringContent(Embed(x,attach),Encoding.UTF8,"application/json");
+  if(!attach)return body;
+  var multi=new MultipartFormDataContent();
+  multi.Add(body,"payload_json");
+  using(var ms=new MemoryStream()){
+   x.icon.Save(ms,System.Drawing.Imaging.ImageFormat.Png);
+   var image=new ByteArrayContent(ms.ToArray());
+   image.Headers.ContentType=new System.Net.Http.Headers.MediaTypeHeaderValue("image/png");
+   multi.Add(image,"files[0]","item.png");
+  }
+  return multi;
+ }
+ readonly CheckBox[] alerts={new CheckBox(),new CheckBox(),new CheckBox(),new CheckBox(),new CheckBox()};
+ string flags="11111";
  class Feed:Panel {
   public Feed(){DoubleBuffered=true;AutoScroll=true;TabStop=true;AccessibleName="제작 알림 기록";}
  }
@@ -96,7 +830,7 @@ public class App:Form {
    if(q!=""&&x.body.IndexOf(q,StringComparison.OrdinalIgnoreCase)<0)continue;
    if(last!=x.time.Date)y+=30;
    last=x.time.Date;
-   int ht=Measure(x.body,Font,455);
+   int ht=x.item!=null?Math.Max(23,Measure(x.item+" × "+x.count,Font,354)):Measure(x.body,Font,455);
    rows.Add(Tuple.Create(x,y,ht));
    y+=34+ht+(x.payload==null?8:30);
    if(x.error!=null)y+=34;
@@ -130,15 +864,17 @@ public class App:Form {
    g.DrawIcon(Icon,new Rectangle(18,y+3,35,35));
    TextRenderer.DrawText(g,"GTNH • AE2",strong,new Point(65,y),ink,TextFormatFlags.NoPadding);
    TextRenderer.DrawText(g,x.time.ToString("HH:mm"),tiny,new Point(162,y+2),muted,TextFormatFlags.NoPadding);
-   if(x.body.StartsWith("제작 완료   ")&&Measure(x.body,Font,425)<=Font.Height+2){
-    TextRenderer.DrawText(g,"제작 완료",strong,new Point(65,y+23),ink,TextFormatFlags.NoPadding);
-    TextRenderer.DrawText(g,x.body.Substring("제작 완료   ".Length),Font,new Rectangle(136,y+23,384,r.Item3+2),ink,format);
-   }else TextRenderer.DrawText(g,x.body,Font,new Rectangle(65,y+23,455,r.Item3+2),ink,format);
+   if(x.item!=null){
+    TextRenderer.DrawText(g,x.testOnly?"테스트":"제작 완료",strong,new Point(65,y+23),ink,TextFormatFlags.NoPadding);
+    if(x.icon!=null)g.DrawImage(x.icon,133,y+21,22,22);
+    int leftItem=x.icon==null?135:161;
+    TextRenderer.DrawText(g,x.item+" × "+x.count,Font,new Rectangle(leftItem,y+23,354,r.Item3+3),ink,format);
+   }else TextRenderer.DrawText(g,x.body,Font,new Rectangle(65,y+23,455,r.Item3+2),x.kind==1||x.kind==4?red:x.kind==2?C(0xffc46a):ink,format);
    int pos=y+27+r.Item3;
    if(x.payload!=null){
     string detail=x.details;
-    TextRenderer.DrawText(g,detail,tiny,new Point(65,pos),muted,TextFormatFlags.NoPadding);
-    int left=65+(detail==""?0:TextRenderer.MeasureText(detail,tiny).Width+10);
+    TextRenderer.DrawText(g,detail,tiny,new Rectangle(65,pos,320,21),muted,TextFormatFlags.NoPadding|TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine);
+    int left=65+(detail==""?0:Math.Min(330,TextRenderer.MeasureText(detail,tiny).Width+10));
     if(x.error==null)TextRenderer.DrawText(g,x.sending?"전송 중…":"✓  전송 완료",tiny,new Point(left,pos),x.sending?muted:green,TextFormatFlags.NoPadding);
     else{
      TextRenderer.DrawText(g,"전송 실패 · "+x.error,tiny,new Rectangle(65,pos+17,358,24),red,TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);
@@ -157,12 +893,35 @@ public class App:Form {
  void Note(string text){if(!closing)AddEntry(text);}
  Entry CraftEntry(string message){
   var parts=message.Split('\n');
-  return AddEntry("제작 완료   "+parts[1],message,parts[2]);
+  var split=parts[1].LastIndexOf(" × ",StringComparison.Ordinal);
+  string name=parts[1].Substring(0,split).Trim().Trim('[',']');
+  string count=parts[1].Substring(split+3);
+  long number;
+  if(long.TryParse(count.Replace(",",""),out number))count=number.ToString("N0",System.Globalization.CultureInfo.InvariantCulture);
+  var x=AddEntry("제작 완료   "+name+" × "+count,message,parts[2]);
+  x.item=name;x.count=count;x.elapsed=parts[2].Substring("소요 시간  ".Length);
+  return x;
+ }
+ Entry EventEntry(string msg){
+  int kind=msg.StartsWith("P\u001f")?1:msg=="D"?2:msg=="X"?4:msg=="Q"||msg=="W"?3:0;
+  if(flags[kind==4?3:kind]!='1')return null;
+  if(kind==0)return CraftEntry(msg);
+  Entry x;
+  if(kind==1){
+   var p=msg.Split('\u001f');x=AddEntry("Power Fail · "+p[1],msg,p[2]);
+  }else if(kind==2)x=AddEntry("서버 연결 끊김",msg,"연결 종료 로그 감지");
+  else if(kind==4)x=AddEntry("게임 비정상 종료 징후",msg,"충돌 로그 감지");
+  else if(msg=="W")x=AddEntry("게임 종료 추정",msg,"로그 기록이 끝났습니다.");
+  else x=AddEntry("게임 종료",msg,"게임 종료 로그 감지");
+  x.kind=kind;return x;
  }
  async Task Deliver(Entry x){
   if(closing)return;
   x.error=null;x.sending=true;Render(false);
-  try{x.error=await Send(x.payload);}
+  try{
+   if(x.item!=null&&flags[4]=='1'&&x.icon==null)x.icon=await LoadIcon(x.item);
+   if(!closing){Render(false);x.error=await Send(x);}
+  }
   catch(Exception ex){x.error=Diagnose(ex);}
   finally{x.sending=false;Render();}
  }
@@ -206,9 +965,12 @@ public class App:Form {
   Place(prefs,new Label(),"디스코드 웹후크 URL",20,85,530,27);
   Place(prefs,hook,"",20,116,449,30);hook.UseSystemPasswordChar=true;hook.MaxLength=512;
   Place(prefs,edit,"수정",477,115,77);
-  Place(prefs,auto,"윈도우 로그인 시 자동 감시",20,164,520,30);
-  Place(prefs,updateBox,"자동 업데이트",20,197,520,30);
-  Place(prefs,hint,"",20,239,532,65);hint.Font=tiny;hint.ForeColor=muted;
+  Place(prefs,auto,"로그인 시 자동 감시",20,152,233,29);
+  Place(prefs,updateBox,"자동 업데이트",273,152,245,29);
+  Place(prefs,new Label(),"디스코드 알림",20,184,220,25);
+  string[] options={"제작 완료","Power Fail","서버 연결 끊김","게임 종료 · 충돌","아이템 아이콘"};
+  for(int j=0;j<5;j++)Place(prefs,alerts[j],options[j],20+(j%3)*179,211+(j/3)*27,175,26);
+  Place(prefs,hint,"",20,266,532,52);hint.Font=tiny;hint.ForeColor=muted;
   Place(this,bottom,"",0,372,574,60);bottom.BackColor=dark;
   Place(bottom,lamp,"●",16,12,19,36);lamp.Font=tiny;
   Place(bottom,state,"",36,12,300,36);state.Font=tiny;
@@ -234,7 +996,8 @@ public class App:Form {
   Search(false);configuring=show;dirty=show;
   path.Text=activePath;hook.Text=activeHook;hook.ReadOnly=activeHook!="";
   auto.Checked=File.Exists(link);updateBox.Checked=automatic;
-  hint.Text="GTNH 제작 알림  "+current.ToString(3)+"\n로그 파일은 GTNH 클라이언트의 logs 폴더에서 선택하세요.";
+  for(int j=0;j<5;j++)alerts[j].Checked=flags[j]=='1';
+  hint.Text="GTNH 제작 알림  "+current.ToString(3)+"\nPower Fail은 게임 채팅 알림이 켜져 있어야 감지됩니다.";
   hint.ForeColor=muted;
   path.SelectionStart=path.TextLength;path.ScrollToCaret();tips.SetToolTip(path,path.Text);
   prefs.Visible=show;feed.Visible=find.Visible=!show;
@@ -253,14 +1016,15 @@ public class App:Form {
    if(auto.Checked)UpdateShortcut(exePath);
    else if(File.Exists(link))File.Delete(link);
    if(automatic!=updateBox.Checked)SetUpdates(updateBox.Checked);
-   var protectedData=ProtectedData.Protect(Encoding.UTF8.GetBytes(path.Text+"\n"+url),null,DataProtectionScope.CurrentUser);
+   string selected="";foreach(var option in alerts)selected+=option.Checked?"1":"0";
+   var protectedData=ProtectedData.Protect(Encoding.UTF8.GetBytes(path.Text+"\n"+url+"\n"+selected),null,DataProtectionScope.CurrentUser);
    var tmp=cfg+"."+Guid.NewGuid().ToString("N")+".tmp";
    try{
     File.WriteAllBytes(tmp,protectedData);
     if(File.Exists(cfg))File.Replace(tmp,cfg,null);else File.Move(tmp,cfg);
    }finally{if(File.Exists(tmp))File.Delete(tmp);}
    bool first=!Configured;
-   activePath=path.Text;activeHook=url;
+   activePath=path.Text;activeHook=url;flags=selected;
    if(replacement!=null){craft=replacement;waiting=false;}
    Settings(false);
    if(first&&!watching)MonitorLog();else Note("설정을 저장했습니다.");
@@ -554,9 +1318,9 @@ public class App:Form {
   ControlsUI();
   try{if(File.Exists(cfg)){
    var data=Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(cfg),null,DataProtectionScope.CurrentUser)).Split('\n');
-   if(data.Length==2&&ValidHook(data[1])){activePath=data[0];activeHook=data[1];}
+   if(data.Length>=2&&ValidHook(data[1])){activePath=data[0];activeHook=data[1];if(data.Length==3&&Regex.IsMatch(data[2],"^[01]{5}$"))flags=data[2];}
   }}catch{Note("저장된 설정을 읽지 못했습니다. 다시 입력하세요.");}
-  client.DefaultRequestHeaders.UserAgent.ParseAdd("GTNH-AE2-Discord/1.5");
+  client.DefaultRequestHeaders.UserAgent.ParseAdd("GTNH-AE2-Discord/1.6");
   Icon=new Icon(logoStream,32,32);tray.Icon=Icon;tray.Text="GTNH 제작 알림 • 대기";
   var menu=new ContextMenuStrip();
   menu.Items.Add("제작 알림 열기",null,(s,e)=>OpenSettings());
@@ -575,7 +1339,7 @@ public class App:Form {
   menu.Items.Add("완전히 종료",null,(s,e)=>{quitting=true;Close();});
   tray.ContextMenuStrip=menu;tray.DoubleClick+=(s,e)=>OpenSettings();tray.Visible=true;
   FormClosing+=(s,e)=>{if(!quitting&&watching&&e.CloseReason==CloseReason.UserClosing){e.Cancel=true;Hide();}};
-  FormClosed+=(s,e)=>{closing=true;updates.Stop();timer.Stop();tray.Visible=false;tray.Dispose();client.Dispose();logoStream.Dispose();tips.Dispose();tiny.Dispose();strong.Dispose();caption.Dispose();};
+  FormClosed+=(s,e)=>{closing=true;updates.Stop();timer.Stop();tray.Visible=false;tray.Dispose();client.Dispose();art.Dispose();foreach(var sprite in cache.Values)sprite.Dispose();logoStream.Dispose();tips.Dispose();tiny.Dispose();strong.Dispose();caption.Dispose();};
   Resize+=(s,e)=>{if(watching&&WindowState==FormWindowState.Minimized)Hide();};
   browse.Click+=(s,e)=>{
    selecting=true;
@@ -590,7 +1354,10 @@ public class App:Form {
    if(configuring){Settings(false);return;}
    if(busy||!Configured)return;
    Search(false);Lock(true);
-   try{await Deliver(AddEntry("테스트 메시지","🧪 **테스트 알림**\n"+Craft.Parse("[CHAT] Crafting of 1024 * Cosmic Neutronium Ingot finished in 01:32:15.")));}
+   try{
+    var sample=CraftEntry(Craft.Parse("[CHAT] Crafting of 1024 * Cosmic Neutronium Ingot finished in 01:32:15."));
+    sample.testOnly=true;await Deliver(sample);
+   }
    finally{Lock(false);}
   };
   start.Click+=(s,e)=>{
@@ -604,8 +1371,9 @@ public class App:Form {
    if(busy)return;
    try{
     var messages=craft.Read(activePath);
+    if(craft.PollClosed(activePath)&&craft.Allow("W",DateTime.UtcNow))messages.Add("W");
     if(waiting){Note("로그 다시 연결됨");waiting=false;Lock(false);}
-    if(messages.Count==0)return;Lock(true);foreach(var msg in messages){if(closing)break;await Deliver(CraftEntry(msg));}
+    if(messages.Count==0)return;Lock(true);foreach(var msg in messages){if(closing)break;var x=EventEntry(msg);if(x!=null)await Deliver(x);}
    }catch(Exception ex){if(!waiting)Note("로그 대기 중 • "+ex.GetType().Name);waiting=true;Lock(false);}
    finally{if(busy)Lock(false);}
   };
@@ -653,17 +1421,22 @@ public class App:Form {
   }
   return hint+" • "+string.Join(" → ",parts);
  }
- async Task<string> Send(string msg){
+ async Task<string> Send(Entry x){
   try{
 #if UPDATE_TEST
    await Task.Yield();return simulatedFailure?"HTTP 404":null;
 #else
-   var json=new JavaScriptSerializer().Serialize(new{username="GTNH • AE2",avatar_url=AvatarUrl,content=msg,allowed_mentions=new{parse=new string[0]},flags=4});
+   bool attach=x.icon!=null&&flags[4]=='1';
+   bool plain=false;
    for(int i=0;i<3;i++){
-    using(var body=new StringContent(json,Encoding.UTF8,"application/json"))
+    using(var body=plain?(HttpContent)new StringContent(new JavaScriptSerializer().Serialize(new{username="GTNH • AE2",avatar_url=AvatarUrl,content=(x.testOnly?"[테스트] ":"")+x.body+"\n"+x.details,allowed_mentions=new{parse=new string[0]},flags=4}),Encoding.UTF8,"application/json"):RequestBody(x,attach))
     using(var r=await client.PostAsync(activeHook+"?wait=true",body)){
      int code=(int)r.StatusCode;
      if(r.IsSuccessStatusCode)return null;
+     if(i<2&&(code==400||code==413||code==403)&&!plain){
+      if(attach)attach=false;else plain=true;
+      continue;
+     }
      if(i<2&&(code==429||code>=500)){await Task.Delay(3000*(i+1));continue;}
      string reason=code==404?"웹후크를 찾을 수 없습니다. URL을 다시 복사하세요.":code==401?"웹후크 인증 실패":code==403?"접근 거부":code==429?"요청 제한. 잠시 후 다시 시도하세요.":code>=500?"서버 오류":"웹후크와 채널을 확인하세요.";
      return "HTTP "+code+" · "+reason;
@@ -697,7 +1470,24 @@ public class App:Form {
     timer.Stop();
     Settings(true);hook.Text="invalid";Settings(false);
     if(!Configured||hook.Text!=activeHook||!watching)throw new Exception("Settings cancel");
+    string power=Craft.Alert("[20:22:14] [Client thread/INFO]: [CHAT] Mega Blast Furnace at X=-120 Y=64 Z=350 in Dimension 0 powerfailed 2 times 0s ago");
+    DateTime now=DateTime.UtcNow;
+    if(power==null||!craft.Allow(power,now)||craft.Allow(power,now)||!craft.Allow(power,now.AddSeconds(61)))throw new Exception("Power warning");
+    if(!Embed(EventEntry(power),false).Contains("X=-120"))throw new Exception("Coordinates");
+    if(Craft.Alert("[CHAT] <player> Power Fail")!=null||Craft.Alert("[10:10] [Client thread/INFO]: Stopping!")!="Q")throw new Exception("Event filter");
+    if(Craft.Alert("[10:10] [Client thread/INFO]: Disconnected from server")!="D"||Craft.Alert("[10:10] [Client thread/FATAL]: Unreported exception thrown!")!="X")throw new Exception("Game events");
+    if(ItemUrl("Cosmic Neutronium Ingot")==null||ItemUrl("Electric Motor (UHV)")==null||ItemUrl("unknown")!=null)throw new Exception("Catalog");
+    flags="10001";if(EventEntry(power)!=null||EventEntry("X")!=null||EventEntry("D")!=null)throw new Exception("Disabled");
+    flags="11111";
     var testEntry=CraftEntry(Craft.Parse("[CHAT] Crafting of 1024 * Cosmic Neutronium Ingot finished in 1s."));
+    using(var mock=new Bitmap(16,16)){
+     testEntry.icon=mock;
+     using(var request=RequestBody(testEntry,true)){
+      string post=await request.ReadAsStringAsync();
+      if(!post.Contains("attachment://item.png")||!post.Contains("1,024")||!post.Contains("allowed_mentions"))throw new Exception("Embed");
+     }
+     testEntry.icon=null;
+    }
     simulatedFailure=true;await Deliver(testEntry);
     using(var screen=new Bitmap(feed.Width,feed.Height))feed.DrawToBitmap(screen,feed.ClientRectangle);
     if(testEntry.error==null||retryBoxes.Count!=1)throw new Exception("Retry control");
