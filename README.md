@@ -1,9 +1,10 @@
-# GTNH AE2 Discord
+# GTNH 제작 알림
 Windows 10/11 · .NET Framework 4.8
 
 [최신 버전](https://github.com/yourhe5/GTNH-AE2-Discord/releases/latest/download/AE2Discord.exe)
 
 1. 기존 앱을 트레이에서 완전히 종료하고 쓰기 가능한 전용 폴더에 AE2Discord.exe를 저장하세요.
+   처음 실행하면 기본 파일명이 **GTNH 제작 알림.exe**로 변경됩니다. 같은 이름의 파일이 있거나 직접 이름을 바꾼 경우에는 기존 이름을 유지합니다. 아이콘은 [GTNewHorizons](https://github.com/GTNewHorizons) 로고입니다.
 2. 기존 로그 경로와 웹후크를 확인하거나 클라이언트 logs/latest.log와 디스코드 웹후크를 지정하세요.
 3. 저장하고 감시 시작을 누르세요. 자동 시작을 원하면 윈도우 로그인 시 자동 감시를 체크하고 자동 시작 설정 적용을 누르세요.
 4. X로 숨긴 뒤 시계 옆 트레이에서 설정을 열거나 종료할 수 있습니다.

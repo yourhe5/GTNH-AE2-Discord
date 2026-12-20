@@ -11,7 +11,10 @@ using System.Web.Script.Serialization;
 using System.Collections.Generic;
 
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
-[assembly: System.Reflection.AssemblyVersion("1.4.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.4.1.0")]
+[assembly: System.Reflection.AssemblyTitle("GTNH 제작 알림")]
+[assembly: System.Reflection.AssemblyProduct("GTNH 제작 알림")]
+[assembly: System.Reflection.AssemblyDescription("GTNH AE2 자동 제작 완료 알림")]
 public class Craft {
  public static string Parse(string line){
   var m=Regex.Match(Regex.Replace(line,"§[0-9a-fklmnor]","",RegexOptions.IgnoreCase),@"^(?:\[[^\]\r\n]{1,128}\]\s*){0,5}(?::\s*)?\[CHAT\]\s*(?:\[AE2\]\s*)?Crafting of\s+([\d,]+)\s*[*×x]\s*(.{1,400}?)\s+finished in\s+(.{1,80}?)\.?\s*$",RegexOptions.IgnoreCase);
@@ -125,34 +128,65 @@ public class App:Form {
  readonly MemoryStream logoStream=new MemoryStream(Convert.FromBase64String(LogoIco));
  readonly NotifyIcon tray=new NotifyIcon();
  readonly CheckBox auto=new CheckBox();
+#if UPDATE_TEST
+ readonly string link=Path.Combine(Path.GetDirectoryName(exePath),"test.lnk");
+#else
  readonly string link=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup),"GTNH AE2 Discord.lnk");
+#endif
  bool quitting,initialHide;
  void OpenSettings(){Show();WindowState=FormWindowState.Normal;Activate();}
  protected override void SetVisibleCore(bool value){
   if(value && initialHide){initialHide=false;value=false;}
   base.SetVisibleCore(value);
  }
+ const string DisplayName="GTNH 제작 알림";
+ static string exePath=Application.ExecutablePath;
+ object OpenShortcut(){
+  var shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell",true));
+  return shell.GetType().InvokeMember("CreateShortcut",System.Reflection.BindingFlags.InvokeMethod,null,shell,new object[]{link});
+ }
+ void UpdateShortcut(object shortcut,string target){
+  var t=shortcut.GetType();
+  t.InvokeMember("TargetPath",System.Reflection.BindingFlags.SetProperty,null,shortcut,new object[]{target});
+  t.InvokeMember("Arguments",System.Reflection.BindingFlags.SetProperty,null,shortcut,new object[]{"--tray"});
+  t.InvokeMember("IconLocation",System.Reflection.BindingFlags.SetProperty,null,shortcut,new object[]{target+",0"});
+  t.InvokeMember("Save",System.Reflection.BindingFlags.InvokeMethod,null,shortcut,null);
+ }
+ void RenameDefault(){
+  string old=exePath;
+  if(!string.Equals(Path.GetFileName(old),"AE2Discord.exe",StringComparison.OrdinalIgnoreCase))return;
+  string target=Path.Combine(Path.GetDirectoryName(old),DisplayName+".exe");
+  try{
+   if(File.Exists(target)){Note("같은 이름의 파일이 있어 기존 이름을 유지합니다.");return;}
+   object shortcut=null;
+   if(File.Exists(link)){
+    var saved=OpenShortcut();
+    var dest=(string)saved.GetType().InvokeMember("TargetPath",System.Reflection.BindingFlags.GetProperty,null,saved,null);
+    if(string.Equals(dest,old,StringComparison.OrdinalIgnoreCase))shortcut=saved;
+   }
+   File.Move(old,target);exePath=target;
+   if(shortcut!=null){
+    try{UpdateShortcut(shortcut,target);}
+    catch{File.Move(target,old);exePath=old;throw;}
+   }
+  }catch{Note("실행 파일 이름 변경 보류 • 폴더 권한과 자동 시작 설정을 확인하세요.");}
+ }
  void SaveAuto(){
   try{
    if(auto.Checked){
-    var shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell",true));
-    var shortcut=shell.GetType().InvokeMember("CreateShortcut",System.Reflection.BindingFlags.InvokeMethod,null,shell,new object[]{link});
-    var t=shortcut.GetType();
-    t.InvokeMember("TargetPath",System.Reflection.BindingFlags.SetProperty,null,shortcut,new object[]{Application.ExecutablePath});
-    t.InvokeMember("Arguments",System.Reflection.BindingFlags.SetProperty,null,shortcut,new object[]{"--tray"});
-    t.InvokeMember("Save",System.Reflection.BindingFlags.InvokeMethod,null,shortcut,null);
+    UpdateShortcut(OpenShortcut(),exePath);
    }else if(File.Exists(link))File.Delete(link);
    Note(auto.Checked?"로그인 자동 시작 등록됨":"로그인 자동 시작 해제됨");
   }catch(Exception ex){
    auto.Checked=File.Exists(link);
-   MessageBox.Show("자동 시작 설정 실패 • "+ex.GetType().Name+"\\n현재 감시는 계속됩니다.","AE2 Discord");
+   MessageBox.Show("자동 시작 설정 실패 • "+ex.GetType().Name+"\\n현재 감시는 계속됩니다.","GTNH 제작 알림");
   }
  }
  void MonitorLog(){
   craft=new Craft();
   if(File.Exists(path.Text))craft.Begin(path.Text);
   watching=true;waiting=false;Lock(false);timer.Start();
-  tray.Text="AE2 Discord • 감시 중";
+  tray.Text="GTNH 제작 알림 • 감시 중";
   Note("감시 중 • X를 눌러도 트레이에서 계속 실행됩니다.");
  }
  public class RepoOwner {public long id {get;set;}}
@@ -180,13 +214,13 @@ public class App:Form {
   throw new InvalidDataException();
  }
  static string Prefix(string key){return @"Local\AE2Discord-"+key;}
- static string OldFile(string key){return Application.ExecutablePath+"."+key+".old";}
+ static string OldFile(string key){return exePath+"."+key+".old";}
  static bool resume,hidden;
  static long offset,stamp;
  static string oldFile;
  bool automatic=true,dirty,closing,selecting;
  void Install(byte[] bytes,string digest,Version next){
-  string exe=Application.ExecutablePath;
+  string exe=exePath;
   string key=Guid.NewGuid().ToString("N");
   string tmp=exe+"."+key+".tmp", backup=OldFile(key);
   using(var started=new System.Threading.EventWaitHandle(false,System.Threading.EventResetMode.AutoReset,Prefix(key)+"-started"))
@@ -266,7 +300,7 @@ public class App:Form {
   finally{checking=false;}
  }
  public App(){
-  Font=new Font("Malgun Gothic",10);Text="GTNH  •  AE2 Discord "+current.ToString(3);ClientSize=new Size(610,450);
+  Font=new Font("Malgun Gothic",10);Text="GTNH 제작 알림 "+current.ToString(3);ClientSize=new Size(610,450);
   StartPosition=FormStartPosition.CenterScreen;FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
   Place(new Label(),"GTNH 클라이언트 로그   /   Minecraft 폴더 → logs → latest.log",20,18,570);
   Place(path,"",20,48,456);path.ReadOnly=true;Place(browse,"파일 선택",485,45,105);
@@ -283,7 +317,7 @@ public class App:Form {
   auto.Checked=File.Exists(link);
   var save=new Button();Place(save,"자동 시작 설정 적용",315,231,275,34);
   save.Click+=(s,e)=>{if(auto.Checked&&!watching){Note("먼저 감시 시작을 눌러 주세요.");return;}SaveAuto();};
-  Icon=new Icon(logoStream,32,32);tray.Icon=Icon;tray.Text="AE2 Discord • 대기";
+  Icon=new Icon(logoStream,32,32);tray.Icon=Icon;tray.Text="GTNH 제작 알림 • 대기";
   var menu=new ContextMenuStrip();
   menu.Items.Add("설정 열기",null,(s,e)=>OpenSettings());
   menu.Items.Add("업데이트 확인",null,async(s,e)=>{OpenSettings();await Check(true);});
@@ -314,7 +348,7 @@ public class App:Form {
   browse.Click+=(s,e)=>{selecting=true;try{using(var d=new OpenFileDialog{Filter="Minecraft 로그|latest.log",Title="GTNH 클라이언트 로그 선택"})if(d.ShowDialog()==DialogResult.OK)path.Text=d.FileName;}finally{selecting=false;}};
   test.Click+=async(s,e)=>{if(!Valid())return; Lock(true);try{await Send("🧪 **테스트 알림**\n"+Craft.Parse("[CHAT] Crafting of 1024 * Cosmic Neutronium Ingot finished in 01:32:15."));}finally{Lock(false);}};
   start.Click+=(s,e)=>{
-   if(watching){timer.Stop();watching=false;tray.Text="AE2 Discord • 중지";Lock(false);Note("감시 중지");return;}
+   if(watching){timer.Stop();watching=false;tray.Text="GTNH 제작 알림 • 중지";Lock(false);Note("감시 중지");return;}
    if(!Valid())return;
    if(!File.Exists(path.Text)){Note("클라이언트의 latest.log 파일을 선택하세요.");return;}
    try{
@@ -336,7 +370,7 @@ public class App:Form {
    var handle=Handle;
    if(resume){
     if(!Valid()||path.Text.Length==0)throw new InvalidDataException();
-    watching=true;Lock(false);timer.Start();tray.Text="AE2 Discord • 감시 중";craft.pos=offset;craft.created=new DateTime(stamp,DateTimeKind.Utc);
+    watching=true;Lock(false);timer.Start();tray.Text="GTNH 제작 알림 • 감시 중";craft.pos=offset;craft.created=new DateTime(stamp,DateTimeKind.Utc);
     initialHide=hidden;
    }
    Note("업데이트 완료 • "+current.ToString(3));
@@ -404,13 +438,14 @@ public class App:Form {
  async void TestUpgrade(bool child){
   try{
    updates.Stop();automatic=false;
-   var dir=Path.GetDirectoryName(Application.ExecutablePath);
+   var dir=Path.GetDirectoryName(exePath);
    var logPath=Path.Combine(dir,"latest.log");
    if(!child){
     if(Craft.Parse("[20:21:32] [Client thread/INFO] [minecraft/GuiNewChat]: [CHAT] Crafting of 24 * 회로 finished in 1s.")==null ||
        Craft.Parse("[CHAT] <player> [CHAT] Crafting of 24 * Spam finished in 1s.")!=null ||
        ValidHook("https://discord.com.example.org/api/webhooks/123/test")||
        AllowedAsset(new Uri("http://github.com/"))||AllowedAsset(new Uri("https://github.com.example.org/")))throw new Exception("Filters");
+    UpdateShortcut(OpenShortcut(),exePath);
     File.WriteAllText(logPath,"history\n");
     path.Text=logPath;hook.Text="https://discord.com/api/webhooks/123/test";
     start.PerformClick();
@@ -424,6 +459,10 @@ public class App:Form {
     Install(b,digest,System.Reflection.AssemblyName.GetAssemblyName(Path.Combine(dir,"next.bin")).Version);
    }else{
     timer.Stop();
+    if(Path.GetFileName(exePath)!=DisplayName+".exe"||!File.Exists(exePath)||File.Exists(Path.Combine(dir,"AE2Discord.exe")))throw new Exception("File rename");
+    var shortcut=OpenShortcut();
+    var startupPath=(string)shortcut.GetType().InvokeMember("TargetPath",System.Reflection.BindingFlags.GetProperty,null,shortcut,null);
+    if(!string.Equals(startupPath,exePath,StringComparison.OrdinalIgnoreCase))throw new Exception("Shortcut rename");
     var alerts=craft.Read(logPath);
     if(!watching||!hidden||Visible||alerts.Count!=1||!alerts[0].Contains("Circuit")||craft.Read(logPath).Count!=0)throw new Exception("Resume");
     await Task.Delay(2300);
@@ -431,7 +470,7 @@ public class App:Form {
     File.WriteAllText(Path.Combine(dir,"passed.txt"),current.ToString());
     quitting=true;Close();
    }
-  }catch(Exception e){File.WriteAllText(Path.Combine(Path.GetDirectoryName(Application.ExecutablePath),"failed.txt"),e.ToString());Environment.Exit(1);}
+  }catch(Exception e){File.WriteAllText(Path.Combine(Path.GetDirectoryName(exePath),"failed.txt"),e.ToString());Environment.Exit(1);}
  }
 #endif
  [STAThread]public static void Main(string[] args){
@@ -459,6 +498,11 @@ public class App:Form {
    }
    try{
     if(app==null)app=new App();
+#if UPDATE_TEST
+    if(upgrade)app.RenameDefault();
+#else
+    app.RenameDefault();
+#endif
     if(upgrade)app.Cleanup();
 #if UPDATE_TEST
     var t=new Timer{Interval=150};t.Tick+=(s,e)=>{t.Stop();app.TestUpgrade(upgrade);};t.Start();
