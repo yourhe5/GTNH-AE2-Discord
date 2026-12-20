@@ -11,7 +11,7 @@ using System.Web.Script.Serialization;
 using System.Collections.Generic;
 
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
-[assembly: System.Reflection.AssemblyVersion("1.3.1.0")]
+[assembly: System.Reflection.AssemblyVersion("1.3.2.0")]
 public class Craft {
  public static string Parse(string line){
   var m=Regex.Match(Regex.Replace(line,"§[0-9a-fklmnor]","",RegexOptions.IgnoreCase),@"\[CHAT\]\s*(?:\[AE2\]\s*)?Crafting of\s+([\d,]+)\s*[*×x]\s*(.{1,400}?)\s+finished in\s+(.{1,80}?)\.?\s*$",RegexOptions.IgnoreCase);
@@ -53,6 +53,76 @@ public class App:Form {
   c.Text=t;c.SetBounds(x,y,w,h);Controls.Add(c);
  }
  void Note(string s){if(log.TextLength>15000)log.Clear();log.AppendText(DateTime.Now.ToString("HH:mm:ss")+"  "+s+Environment.NewLine);}
+ // GTNewHorizons organization logo, https://github.com/GTNewHorizons
+ const string AvatarUrl="https://avatars.githubusercontent.com/u/12788076?v=4";
+ // Offline Windows tray icon (32 and 16 px).
+ const string LogoIco="AAABAAIAICAAAAEAIACoEAAAJgAAABAQAAABACAAaAQAAM4QAAAoAAAAIAAAAEAAAAABACAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAKyANAC" +
+  "sgDQArIA0AKyANACsgDQArIA0AKyANACsgDQArIA0AKyANACsgDQArIA0AKyANACsgDQArIA0AKyANACsgDQArIA0AKyANACsgDQArIA0AKyAN" +
+  "ACsgDQArIA0AKyANACsgDQArIA0AKyANACsgDQArIA0AKyANACsgDQArIA0AKyANACsgDQArIA0AKyANACsgDQArIA0AKyANACsgDQArIA0AKy" +
+  "ANACsgDQArIA0AKyANACsgDQArIA0AKyANACsgDQArIA0AKyANACsgDQArIA0AKyANACsgDQArIA0AKyANACsgDQArIA0AKyANACsgDQArIA0A" +
+  "KyANACsgDQArIA0AKyANACsgDQAuIg4ASjoZAE07GQAvIw4AKyANACsgDQArIA0ALCENADssEQBiSRwAXEUaAAAAAAAAAAAAPi4RADorEAA3KR" +
+  "AALCENACsgDQArIA0AKyANAC8jDgBQPRoASDcXAC4iDgArIA0AKyANACsgDQArIA0AKyANACsgDQArIA0ALSIOAEksEQAHAAACBwAAAoMLAAAi" +
+  "AwAAAAAAAAAAAAAAAAAAAAAAABcPAgR2URsLt3YqELp4Kg93URsLFg8DBAAAAAAAAAAAAAAAAAAAAAAZAwAAOwkBAAYAAAIHAAAClV4nAC0iDg" +
+  "ArIA0AKyANACsgDQArIA0AKyANAC0hDQAAAP8AAgAACwB0kF0AfJhnAQEAEQMAAAgCAAAGVBUBB7N/NBrGmUlB3q5Zas+qXYmcmF2dnJlenMuo" +
+  "XIraqldrxplJQbyGOBpWGAIHAQAABgMAAAcCAAARAXuWZQB1kV8CAAALAAD/AC0hDgArIA0AKyANACsgDQArIA0AXEQcADUAAAAAbIhVALTo6w" +
+  "C97e8AgpybAJiymQCQpo4lgX6JrKBlq/LJf9f20ZHwrbyT+hva1P4a29X+rL+W+vfTlPDxyYDYsaNlqyeCfokAkKWNAJmzmQGCm5oAvOzuALXp" +
+  "7AFuilgbAAABaE4fACsgDQArIA0AKyANACsgDQBQOxgANwAAAAFjfEkArt/eAMr+/wDL+P4A1P7/BtDv/0q3tf/BwZ7/9OC5/+vcuv+Vvqn/Bv" +
+  "Ly/wXz9P+bxrH/8+TE//TivP/DwZz/TLSw/wfP7v8A1P7/AMv4/gDK/v8Art/fAWR+SyEAAABUPxkAKyANACsgDQArIA0AKyANACsgDQAAAAAA" +
+  "AgAACgBogIQAwfP8ANH//xHH5v95s6b/2s2s/+/lx//q58r/19a1/4m3of8F8PL/BfL0/5LEr//l48X/6ufK/+3bt//au47/e6yZ/xLG5P8A0f" +
+  "//AMLz/QBpgocCAAALAAAAACsgDQArIA0AKyANACsgDQArIA0ANScQAAD//wABLTgnAKDNxADK//8Pwuf/ibGg/+fXtv/s58r/4uPF/8jQqv++" +
+  "w53/cral/wL09v8E8PL/frWb/9nevv/e48X/4c6i/+rDjv/nwJD/jKqT/xDB5f8Ayv//AKLPxgEwOygA//8ANigQACsgDQArIA0AKyANACsgDQ" +
+  "AAAAAAAgAACACBpoYAwPj9BcT0/3Oupv/h0q//4d2//9TXt/+7xp7/sLyQ/5Gukf8f19f/AP7//wPw8f9uqIr/zdSx/9jgwf/a17H/3r6I/+nC" +
+  "jP/mwJD/c6id/wXE8/8AwPn9AIKoiQIAAAkAAAAAKyANACsgDQArIA0ANScQAADs/wABOEkwAKjc2gDF//89sMH/1sqp/+zmyf/d4ML/u8af/5" +
+  "Gkcf+EmG3/K7mz/wD2/v8A/f//BPDx/4Cxmv/EyKP/09Ou/9fUrf/YvIb/37V4/+rEkP/NuI//Pay8/wDF//8Aqd3cATtMMgD//wA3KRAAKyAN" +
+  "ACsgDQAAAAAABgAAAwB1mnMAuvj8CLzv/5iyof/s4MD/zdGs/9HZt/+mt4n/d4pV/0inmv8D7Pj/APf//wD9//8F7/H/jLKd/+DXvP/Y17j/1s" +
+  "qf/9a7hf/Zrm3/27mB/9zHm/+SqJP/CLvu/wC7+P0Ad511BQAAAwAAAAArIA0ANigQAAAABQABAAAQAJDArQC///8qsM7/0smq/9bUsf+otYX/" +
+  "v8uk/4qaZ/9QjHH/B9bj/wDx/v8RyMv/AvHz/wXw8P+WnXz/58mq/9HIqv/QoGH/15RF/9SpZ//HtoH/ysOX/762kf8qrcr/AMD//wCRwrABAA" +
+  "ARAAAIADcpEAA5LBIAAHWaAAEjLicAodnWAL7//1upr//n17b/0dKv/8TOqP+0wJf/XYNb/xXF0P8A7///GsrP/12Pfv8H7e7/Be/w/5h1QP/p" +
+  "lVv/17GI/9OSUv/UjkL/1biC/8nNp//HvI3/zr2S/1ihpP8Av///AKLa2AEnMykAeZ4AMCQOAAFGYiYBa5deAWiPiACs6fEAu/n/gauj/+7hwf" +
+  "/e38H/xsun/4SXbP8gqKf/AOf//wnZ5/9wlYP/lKqX/wfv8P8D8vT/XIxu/46DV/+LnYD/gZFx/3idhf+BpIr/gbep/3inlf98ppj/Rpmj/wC8" +
+  "+/8AreryAWmQiQFrl18BSGYoAGGLbgCl8PYAsPr+ALn+/wO59f+SsaP/7t67/9rRq/+2r4b/QpuQ/wHb9v8C3/b/RJiM/8OojP+Srp3/B/Dy/w" +
+  "D9//8C8fj/A+v3/wPn+f8C4fn/Atz5/wLW+P8C0fj/Acv4/wLG+P8Cwfr/AL///wC5/v8AsPr9AKbx9wBkknEAX4hoAJ/l7ACp7vYAuPz+A7n2" +
+  "/5Gunv/tyZn/2rJ5/3mbhP4Kzer/AOH//zyjnP+3jmP/waSA/2KGa/8F7/D/APv+/wfk6P8L2uL/C9Xj/wvR5P8KzeX/Csnl/wrF5v8Lwun/DL" +
+  "3q/we67f8Avv7/ALj8/gCp7vYAoOftAGKOawE5TRsAU3FDAFJubwCp5e0AvPv/fKee/+rCkP+nn3f+HbnO/wDd//8ew9P/qJRs/9KKS/+NdkD/" +
+  "ZIlv/wTv8f8E8PH/bIdo/6eGXP+kdkL/oKCC/5qRZ/+YiVn+jJJq/ZSwmP+ntqP/VZeb/wC8+/8AqufuAFRwcQBTcUMBO1Abnn00AAAzQwABHC" +
+  "QiAJ7V0QC///9Tpq7/wayH/z2uuP8A1f//C8rm/3+fh//YvJH/1ah3/8eRXP+Em4L/BO/x/wXv8P+YkWv/66x//+aZWv/guYj/08ab/7GrdP+r" +
+  "sHz/2Ne1/+DPrP9Upaz/AL///wCg19MBICojADpMAJR2NQAuIg4AAAAAAAIAAA0AjLukAL///x2s0P9GnaX/A8z5/wLQ9/9dsq//ycOd/9rSrP" +
+  "/ewpn/3Jhd/5aHWf8G7/D/BfL0/5azn//mvpj/372Q/9q5hP+7sXz/lqp3/8HIo//f2rv/w72c/ySv0P8AwP//AI69pwIAAA4AAAEALiIOACsg" +
+  "DQD//9wACQAAAgBtkGgAuPT6AcH5/wLD9P8Az///Pa+3/7yyiv/WxZb/18uf/9jauv/LwJv/j5l1/wbu7v8F8PL/kZp1/92tdv/Zv47/2Nu5/9" +
+  "LSrP+xvpP/zM+r/+DUsf+JrJ3/Bb3y/wC59foBb5NqCAAAAgAAAAArIA0AKyANADEkDwAAj8MAASo2JwCj1s8Axf//AMv//yG30v+uqIP/37V5" +
+  "/9m7hP/Y1K7/1NSw/8bAmv+HpYj/Bu7v/wXx8/+LpIH/1LJ8/9bEk//W1rH/196+/8vQrP/KyaH/wLiV/zGyyP8Axf//AKTX0QEtOikAn9cAMS" +
+  "UPACsgDQArIA0AKyANAAAAAAADAAAFAXeYdAC99PkAyv//Qqat/9e1hv/rxJH/4Ld7/9qydf/TvYr/y7iI/4mbdP4G7u//BPHz/3Smiv+xsYL/" +
+  "yreE/8LClv/Q1LL/3Ni3/8y/mP9dq6n/Asf4/wC99fkAeJp3AwAABgAAAAArIA0AKyANACsgDQArIA0AMCQOAAB/rQABGh8dAJa/tADI/f8Ixv" +
+  "D/cqud/9+9j//s06n/5MeW/962ev/arW7/jKJ8/QXv8P8E8PH/caWE/7jAl/+3wJf/tb2R/9bSrf/PwZv/bKqe/wjG7/8Ayf3/AJfAtgEcIx4A" +
+  "lMkAMSQPACsgDQArIA0AKyANACsgDQAtIQ0AAAAVAAIAAA4AboqMAML0/QDR//8IzO//XbKr/8rFpf/u4cH/7OC//+TTrP+Ot57/BvDx/wXx8/" +
+  "+HtZz/v8GZ/8LEm//Nxp7/ubWQ/1qvqf8IzO//ANH//wDD9f0AcYyPAQAADwAAGQAtIQ4AKyANACsgDQArIA0AKyANAF9HHQAvAAAAAG6KWAC1" +
+  "6ewAyv//AMXy+QDQ+P0Czu77N7a5+La9mfv137T/8+C7/5q/qP8G8vP/BfP0/5K8pf/czKL/48yd/6yzjfs3srX4As3u+wDQ+f0AxfL5AMr//w" +
+  "C26u0AcI1bGwAAAW1RIQArIA0AKyANACsgDQArIA0ASzgWAFEAAAABYHdFAK7e2wC14uMAbIF7AIGWdABzhGktb2Vns6Jgje7DdcL2zYbitLyM" +
+  "8i3Wyvks18r4sbyM8vPJguLswHLDtaNhji5vZWcBc4NoAIGWdABsgXkAtOLhAK7f3QFheUgkAAAAUTwYACsgDQArIA0AKyANACsgDQAsIA0A/9" +
+  "42AAMAAAYBYXZCAGd9SgIAAAkLAAABAwAAAVoCAAKNXSMOsIY9K9KiT07Rp1Zss5tXfbKaVn3NpFVsz6BOT6yDPCyPYSQOUQYAAgQAAAEMAAAB" +
+  "AgAACABmfUgBYXdDAwAABv/qLwAsIA0AKyANACsgDQArIA0AKyANACsgDQAsIQ0AOSoRAF0AAAAqAAAAXUoxAP//vgCrgTQAiGUpAP/KVQAAAA" +
+  "AAAAAAAS4ZAgRxQA0HajwMByAQAwQAAAABAAAAAP///wCAYSgAq38zAP//qADArI0ARgAAAGoAAAA6KxIALCENACsgDQArIA0AKyANACsgDQAr" +
+  "IA0AKyANACsgDQAsIA0AQzIUAEc1FQAsIQ0AKyANACsgDQArIA0AKyANAC8jDgBAMBMAfV0iAHFUHwB/YiQAlHIpAEc1FQAvIw4AKyANACsgDQ" +
+  "ArIA0AKyANACwhDQBGNBUAQjEUACwgDQArIA0AKyANACsgDQArIA0AKyANACsgDQArIA0AKyANACsgDQArIA0AKyANACsgDQArIA0AKyANACsg" +
+  "DQArIA0AKyANACsgDQArIA0AKyANACsgDQArIA0AKyANACsgDQArIA0AKyANACsgDQArIA0AKyANACsgDQArIA0AKyANACsgDQArIA0AKyANAC" +
+  "sgDQArIA0AKyANACsgDQArIA0AKyANACsgDQArIA0AKyANACsgDQArIA0AKyANACsgDQArIA0AKyANACsgDQArIA0AKyANACsgDQArIA0AKyAN" +
+  "ACsgDQArIA0AKyANACsgDQArIA0AKyANACsgDQArIA0AKyANACsgDQArIA0AKyANAAAAAAAAAAAAAAPAAADwDwAQAAAIAAAAAAAAAAAQAAAIEA" +
+  "AACCAAAAQgAAAEQAAAAkAAAAJAAAACAAAAAAAAAAAAAAAAAAAAAEAAAAJAAAACAAAAAiAAAAQgAAAEEAAACBAAAAgAAAAAAAAAAAAAAAAAGBgA" +
+  "AAGAAAAAAAAAAAAAKAAAABAAAAAgAAAAAQAgAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAACsgDQAsIA0ANikRADorEgAtIQ4AKR4MABYQBgAYEg" +
+  "cAEw4FABENBQAoHgwALSEOADgqEQA2KREALCANACsgDQArIA0AegAAAAM0PAMCNj4DAj5IAP//aQCHWhMF0HYfD851HQ+BVA8F//9NAAM9RgAD" +
+  "NT0DAzQ8A3wAAAArIA0AeCEAAAwAAAEAmcJlAKDIgwCWslN3m3tf6cJ/l33AnLx8wZ296cOBl3qdfF8Al7JTAKHHgwCZwmYLAAABhhwAAFsnAA" +
+  "AA//8AAJW9dQDE9Psww9b7tMuy++XXsv9O2M3/Ud7U/+rduf+zwqP6MMDQ+gDE9PsAlb13AP//AGImAAAAXZYAAgMEBgCk1JUtv9z/v862/9nX" +
+  "tP+qwJ7/KODc/0PVyf/S17b/5Myd/8G6k/8tvNf/AKTUlwIICwcAXZMAAJnMAAB8pjUJtObpmcW6/9rYtf+erYH/QLyv/wD2/f9L1Mj/0c6u/9" +
+  "fCkf/huH3/k7im/wm05uoAfac3AJrPAAD//wAAkcVyLrbb/8zOsP+4wJb/U6eQ/xLT3P8Y19f/UsGt/9irgP/QnF3/zbR+/7q4kv8qsdX/AJLG" +
+  "dOsAAAAAh8J+AKjq20240P/g06//i7KW/xDI1v9fsaj/S8vC/xnb1v9KvLH/RLy5/0TCyv9Aucj/Fbbm/wCp6tsAiMR/AIO7cgCm5tJNtsz/xr" +
+  "WL/zC/y/9GuLj/roxf/zvBtP8e2tX/WLGh/1W4sP9Nsaz/UrrF/xq24/8ApubTAIS9cwD//wAAksZsJLHY/kq0v/8mxdv/tLub/9Kjcf9IwrD/" +
+  "Ucu8/+God//PtIL/trWE/8fHqP8ps9j/AJPHbgD//wAAlMcAAHifMAC27eURwen/mrSZ/9rHmP/Pw5z/Ssq5/0vMu//Ut4b/0tKr/8rKo/+Mvr" +
+  "T/B7Pm5gB5ojEAlsoAAF+uAAQAAAQAodCNGb7h/7O5l//lw5D/1LeD/0rMuv8/z8D/ubeL/8zKov+rwqn/JL3c/wCh0I4DAAAEAFylAHElAABG" +
+  "AAAAAJfAegDD8/knwdX0q8Wr9erSp/5S2Mr/S9bJ/8/Dl/6buJv1Jb/U9ADD8/kAl8B8JgAAAH4iAABfIQAAEAAAAQCWvVoAmr9xAIulQXeZdk" +
+  "3owHuFg8GZrIHAmKzju3WFeJh1TQCMpUEAmr9xAJa+Ww4AAAFnHgAAKyANAD0kCAAGGhsBBBocAQQcHgB8RgcAVjUIAt1dCAjZWQYIVTMFAn5I" +
+  "BQAEHBwABBoaAQYaGgE9JAgAKyANACsgDQArIA0AOCoRADosEgAsIA0ALCANACEYCQA8LRIAOywRACMaCgAsIQ0AKyANADosEgA5KxEAKyANAC" +
+  "sgDQABgAAADDAAAAAAAABAAgAAgAEAAIABAACAAAAAAAAAAAAAAACAAQAAgAEAAIABAAAAAAAAAAAAAAwwAAABgAAA";
+ readonly MemoryStream logoStream=new MemoryStream(Convert.FromBase64String(LogoIco));
  readonly NotifyIcon tray=new NotifyIcon();
  readonly CheckBox auto=new CheckBox();
  readonly string link=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup),"GTNH AE2 Discord.lnk");
@@ -148,7 +218,7 @@ public class App:Form {
   auto.Checked=File.Exists(link);
   var save=new Button();Place(save,"자동 시작 설정 적용",315,231,275,34);
   save.Click+=(s,e)=>{if(auto.Checked&&!watching){Note("먼저 감시 시작을 눌러 주세요.");return;}SaveAuto();};
-  tray.Icon=SystemIcons.Information;tray.Text="AE2 Discord • 대기";
+  Icon=new Icon(logoStream,32,32);tray.Icon=Icon;tray.Text="AE2 Discord • 대기";
   var menu=new ContextMenuStrip();
   menu.Items.Add("설정 열기",null,(s,e)=>OpenSettings());
   menu.Items.Add("업데이트 확인",null,async(s,e)=>{OpenSettings();if(ready)Note("다음 실행부터 새 버전이 적용됩니다.");else await Check(true);});
@@ -168,12 +238,12 @@ public class App:Form {
   menu.Items.Add("완전히 종료",null,(s,e)=>{quitting=true;Close();});
   tray.ContextMenuStrip=menu;tray.DoubleClick+=(s,e)=>OpenSettings();tray.Visible=true;
   FormClosing+=(s,e)=>{if(!quitting&&watching&&e.CloseReason==CloseReason.UserClosing){e.Cancel=true;Hide();}};
-  FormClosed+=(s,e)=>{timer.Stop();tray.Visible=false;tray.Dispose();client.Dispose();};
+  FormClosed+=(s,e)=>{timer.Stop();tray.Visible=false;tray.Dispose();client.Dispose();logoStream.Dispose();};
   Resize+=(s,e)=>{if(watching&&WindowState==FormWindowState.Minimized)Hide();};
   Note("감시 시작 후 자동 시작 설정을 적용하세요. 종료는 트레이 우클릭.");
 
   browse.Click+=(s,e)=>{using(var d=new OpenFileDialog{Filter="Minecraft 로그|latest.log",Title="GTNH 클라이언트 로그 선택"})if(d.ShowDialog()==DialogResult.OK)path.Text=d.FileName;};
-  test.Click+=async(s,e)=>{if(!Valid())return; Lock(true);try{await Send("🔔 GTNH AE2 디스코드 연결 테스트");}finally{Lock(false);}};
+  test.Click+=async(s,e)=>{if(!Valid())return; Lock(true);try{await Send("🧪 **테스트 알림**\n"+Craft.Parse("[CHAT] Crafting of 1024 * Cosmic Neutronium Ingot finished in 01:32:15."));}finally{Lock(false);}};
   start.Click+=(s,e)=>{
    if(watching){timer.Stop();watching=false;tray.Text="AE2 Discord • 중지";Lock(false);Note("감시 중지");return;}
    if(!Valid())return;
@@ -231,7 +301,7 @@ public class App:Form {
  }
  async Task Send(string msg){
   try{
-   var json=new JavaScriptSerializer().Serialize(new{username="GTNH • AE2",content=msg,allowed_mentions=new{parse=new string[0]},flags=4});
+   var json=new JavaScriptSerializer().Serialize(new{username="GTNH • AE2",avatar_url=AvatarUrl,content=msg,allowed_mentions=new{parse=new string[0]},flags=4});
    for(int i=0;i<3;i++){
     using(var body=new StringContent(json,Encoding.UTF8,"application/json"))
     using(var r=await client.PostAsync(hook.Text.Trim()+"?wait=true",body)){
