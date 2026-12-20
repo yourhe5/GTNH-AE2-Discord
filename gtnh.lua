@@ -70,9 +70,14 @@ local function update()
   data[#data+1]="END"
   local file,err=io.open("/gtnh-status.txt","w")
   if file then
-    local saved=file:write(table.concat(data,"\n").."\n")
-    local closed=file:close()
-    if not saved or not closed then err="Write failed" end
+    -- OpenOS close() returns no value on success. Flush explicitly to catch I/O errors.
+    local saved,why=file:write(table.concat(data,"\n").."\n")
+    if saved then saved,why=file:flush() end
+    local closed,closeErr=file:close()
+    if not saved then err=why or "Write failed"
+    elseif closed==false or closeErr then err=closeErr or "Close failed" end
+  else
+    err=err or "Open failed"
   end
   local w,h=gpu.getResolution()
   local function row(y,s,color)
