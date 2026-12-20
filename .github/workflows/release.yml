@@ -2,7 +2,7 @@ name: Build Windows release
 on:
   push:
     branches: [main]
-    paths: [AE2.cs, .github/workflows/release.yml]
+    paths: [AE2.cs]
   workflow_dispatch:
 permissions:
   contents: write
@@ -14,16 +14,42 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Compile and publish
+      - name: Compile and test upgrade on Windows
         shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
           $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
           $compiler = Join-Path $vs 'MSBuild\Current\Bin\Roslyn\csc.exe'
           & $compiler /nologo /target:winexe /codepage:65001 /out:AE2Discord.exe /reference:System.Net.Http.dll /reference:System.Web.Extensions.dll /reference:System.Security.dll /reference:System.Windows.Forms.dll /reference:System.Drawing.dll AE2.cs
           if ($LASTEXITCODE) {throw 'Build failed'}
+          $ErrorActionPreference = 'Stop'
+          $test = Join-Path $env:RUNNER_TEMP 'AE2 upgrade test'
+          New-Item -Type Directory -Path $test | Out-Null
+          $src = Get-Content -Raw -Encoding UTF8 AE2.cs
+          if (!$src.Contains('#if UPDATE_TEST')) {throw 'Missing test'}
+          $old = $src -replace 'AssemblyVersion\("[0-9.]+"\)', 'AssemblyVersion("1.0.0.0")'
+          $old | Set-Content -Encoding utf8 old.cs
+          $flags = @('/nologo','/target:winexe','/codepage:65001','/define:UPDATE_TEST','/reference:System.Net.Http.dll','/reference:System.Web.Extensions.dll','/reference:System.Security.dll','/reference:System.Windows.Forms.dll','/reference:System.Drawing.dll')
+          & $compiler @flags "/out:$test/AE2Discord.exe" AE2.cs
+          if ($LASTEXITCODE) {throw 'Test build failed'}
+          Move-Item "$test/AE2Discord.exe" "$test/next.bin"
+          & $compiler @flags "/out:$test/AE2Discord.exe" old.cs
+          if ($LASTEXITCODE) {throw 'Test fixture build failed'}
+          Start-Process -FilePath "$test/AE2Discord.exe" -WorkingDirectory $test
+          foreach ($i in 1..60) {
+            Start-Sleep 1
+            if (Test-Path "$test/failed.txt") {throw (Get-Content -Raw "$test/failed.txt")}
+            if (Test-Path "$test/passed.txt") {break}
+          }
+          $expected = [Reflection.AssemblyName]::GetAssemblyName("$PWD/AE2Discord.exe").Version.ToString()
+          if ((Get-Content -Raw "$test/passed.txt") -ne $expected) {throw 'Upgrade test failed'}
+          Write-Host "Restart, log resume and cleanup passed for $expected"
+      - name: Publish tested release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
           $v = [Reflection.AssemblyName]::GetAssemblyName("$PWD/AE2Discord.exe").Version.ToString(3)
           gh release create "v$v" AE2Discord.exe --target $env:GITHUB_SHA --title "AE2 Discord $v" --generate-notes
           if ($LASTEXITCODE) {throw 'Release failed'}
