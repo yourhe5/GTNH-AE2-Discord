@@ -1,3 +1,6 @@
+using Dict=System.Collections.Generic.Dictionary<string,object>;
+using SocketClient=System.Net.WebSockets.ClientWebSocket;
+using Cancel=System.Threading.CancellationToken;
 using System;
 using System.Runtime.InteropServices;
 using System.IO;
@@ -12,7 +15,7 @@ using System.Web.Script.Serialization;
 using System.Collections.Generic;
 
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
-[assembly: System.Reflection.AssemblyVersion("1.6.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.7.0.0")]
 [assembly: System.Reflection.AssemblyTitle("GTNH 제작 알림")]
 [assembly: System.Reflection.AssemblyProduct("GTNH 제작 알림")]
 [assembly: System.Reflection.AssemblyDescription("GTNH AE2 자동 제작 완료 알림")]
@@ -135,7 +138,7 @@ public class App:Form {
  }
  class Entry {
   public DateTime time=DateTime.Now;
-  public string body,details="",payload,error;
+  public string source; public string body,details="",payload,error;
   public bool sending,testOnly;
   public int kind;
   public string item,count,elapsed;
@@ -886,7 +889,7 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
   }
  }
  Entry AddEntry(string body,string payload=null,string details=""){
-  var x=new Entry{body=body,payload=payload,details=details,sending=payload!=null};
+  var x=new Entry{source=activePath,body=body,payload=payload,details=details,sending=payload!=null};
   entries.Add(x);if(entries.Count>200)entries.RemoveAt(0);
   Render();return x;
  }
@@ -904,6 +907,7 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
  }
  Entry EventEntry(string msg){
   int kind=msg.StartsWith("P\u001f")?1:msg=="D"?2:msg=="X"?4:msg=="Q"||msg=="W"?3:0;
+  if(kind==0)MatchDone(msg);
   if(flags[kind==4?3:kind]!='1')return null;
   if(kind==0)return CraftEntry(msg);
   Entry x;
@@ -1312,6 +1316,243 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
   }catch(Exception e){if(!closing)Note("업데이트 보류 • "+e.GetType().Name+" • 실행 경로와 권한을 확인하세요.");}
   finally{checking=false;}
  }
+ // Discord commands run on the WinForms synchronization context, like the log reader.
+ public class Job { public string name,count; public DateTime time; }
+ public class BotConfig {
+  public string token="",server="",owner="",source="";
+  public List<Job> jobs=new List<Job>();
+ }
+ BotConfig bot=new BotConfig();
+ string BotFile{get{return Path.Combine(Path.GetDirectoryName(cfg),"commands.dat");}}
+ readonly ToolStripMenuItem commands=new ToolStripMenuItem("디스코드 명령어 · 꺼짐");
+ System.Threading.CancellationTokenSource botStop;
+ static bool Snow(string s){return s!=null&&Regex.IsMatch(s,@"\A[0-9]{16,20}\z");}
+ static bool ValidBot(BotConfig b){
+  return b!=null&&Snow(b.server)&&Snow(b.owner)&&b.token!=null&&Regex.IsMatch(b.token,@"\A[A-Za-z0-9._-]{40,250}\z")&&b.jobs!=null;
+ }
+ void WriteBot(BotConfig b){
+  Directory.CreateDirectory(Path.GetDirectoryName(cfg));
+  string tmp=BotFile+".tmp";
+  var bytes=Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(b));
+  File.WriteAllBytes(tmp,ProtectedData.Protect(bytes,null,DataProtectionScope.CurrentUser));
+  if(File.Exists(BotFile))File.Replace(tmp,BotFile,null);else File.Move(tmp,BotFile);
+ }
+ void StopBot(){
+  if(botStop!=null){botStop.Cancel();botStop.Dispose();botStop=null;}
+ }
+ void StartBot(){
+  StopBot();
+  if(!ValidBot(bot)){commands.Text="디스코드 명령어 · 꺼짐";return;}
+  botStop=new System.Threading.CancellationTokenSource();
+  RunBot(bot,botStop.Token);
+ }
+ void EditBot(){
+  using(var f=new Form{Text="디스코드 명령어",Font=Font,ClientSize=new Size(454,335),BackColor=bg,ForeColor=ink,FormBorderStyle=FormBorderStyle.FixedDialog,StartPosition=FormStartPosition.CenterScreen,MaximizeBox=false,MinimizeBox=false,Icon=Icon}){
+   var inputs=new TextBox[3];
+   string[] labels={"봇 토큰","서버 ID","내 사용자 ID"},values={bot.token,bot.server,bot.owner};
+   f.Controls.Add(new Label{Text="지정한 계정만 /제작 · /기록 · /파워페일 사용 가능",Bounds=new Rectangle(18,17,420,26)});
+   for(int i=0;i<3;i++){
+    f.Controls.Add(new Label{Text=labels[i],Bounds=new Rectangle(18,58+i*46,109,26)});
+    inputs[i]=new TextBox{Text=values[i],UseSystemPasswordChar=i==0,Bounds=new Rectangle(132,55+i*46,302,30),BackColor=dark,ForeColor=ink};
+    f.Controls.Add(inputs[i]);
+   }
+   var info=new Label{Text="전용 봇을 서버에 초대한 뒤 입력하세요. 토큰은 이 PC에 암호화해 저장합니다. 연결 해제 시 등록 목록도 삭제됩니다.",Bounds=new Rectangle(18,194,418,75),ForeColor=muted};
+   f.Controls.Add(info);
+   var save=new Button{Text="저장 및 연결",Bounds=new Rectangle(302,278,132,38),FlatStyle=FlatStyle.Flat};
+   var off=new Button{Text="연결 해제",Bounds=new Rectangle(18,278,110,38),FlatStyle=FlatStyle.Flat};
+   f.Controls.AddRange(new Control[]{off,save});f.AcceptButton=save;
+   save.Click+=(s,e)=>{
+    var b=new BotConfig{token=inputs[0].Text.Trim(),server=inputs[1].Text.Trim(),owner=inputs[2].Text.Trim()};
+    if(!ValidBot(b)){info.Text="봇 토큰과 숫자로 된 서버 ID, 사용자 ID를 확인하세요.";info.ForeColor=red;return;}
+    if(b.server==bot.server&&b.owner==bot.owner){b.source=bot.source;b.jobs=bot.jobs;}
+    else if(bot.jobs.Count>0&&MessageBox.Show(f,"계정이나 서버를 변경하면 등록 목록이 초기화됩니다. 계속할까요?",f.Text,MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+    try{WriteBot(b);}catch{info.Text="설정을 저장할 수 없습니다.";return;}
+    bot=b;StartBot();f.Close();
+   };
+   off.Click+=(s,e)=>{
+    if(bot.jobs.Count>0&&MessageBox.Show(f,"등록 목록과 봇 설정을 삭제할까요?",f.Text,MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+    try{File.Delete(BotFile);}catch{info.Text="설정 파일을 지울 수 없습니다.";return;}
+    bot=new BotConfig();StartBot();f.Close();
+   };
+   selecting=true;try{f.ShowDialog();}finally{selecting=false;}
+  }
+ }
+ static string Clean(string s){
+  s=Regex.Replace(s??"",@"[\p{C}<>@*_~|`\\\[\]]"," ").Trim();
+  return s.Length>100?s.Substring(0,99)+"…":s;
+ }
+ static string ItemKey(string s){return s.Trim().Trim('[',']').Trim();}
+ static bool RemoveDone(List<Job> jobs,string name,string count){
+  int i=jobs.FindIndex(j=>string.Equals(ItemKey(j.name),ItemKey(name),StringComparison.OrdinalIgnoreCase)&&j.count==count.Replace(",",""));
+  if(i<0)return false;
+  jobs.RemoveAt(i);return true;
+ }
+ void MatchDone(string msg){
+  if(bot.jobs.Count==0||bot.source!=activePath)return;
+  var line=msg.Split('\n')[1];int i=line.LastIndexOf(" × ",StringComparison.Ordinal);
+  if(i>0&&RemoveDone(bot.jobs,line.Substring(0,i),line.Substring(i+3))){
+   try{WriteBot(bot);}catch{Note("디스코드 제작 목록 저장 실패");}
+  }
+ }
+ string Jobs(Dict opts){
+  string name=ItemKey(Str(opts,"품목")),count=Str(opts,"수량"),del=Str(opts,"삭제"),notice="";
+  if(!Configured)return "먼저 앱에서 로그 경로와 웹후크를 설정하세요.";
+  var list=bot.source==activePath?new List<Job>(bot.jobs):new List<Job>();
+  int n;
+  if(del!=""){
+   if(name!=""||count!=""||!int.TryParse(del,out n)||n<1||n>list.Count)return "삭제할 항목 번호만 입력하세요. /제작 으로 번호를 확인할 수 있어요.";
+   notice="목록에서 제외 · "+Clean(list[n-1].name)+"\n";list.RemoveAt(n-1);
+  }else if(opts.Count>0){
+   if(Clean(name)==""||name.Length>80||!int.TryParse(count,out n)||n<1)return "품목과 수량을 함께 입력하세요. 예) /제작 품목:Cosmic Neutronium Ingot 수량:64";
+   if(list.Count>=15)return "등록 한도 15건에 도달했어요. 완료된 항목을 삭제하세요.";
+   list.Add(new Job{name=name,count=n.ToString(),time=DateTime.Now});notice="목록에 등록했어요. 게임에서 제작을 시작하는 기능은 없어요.\n";
+  }
+  if(opts.Count>0){
+   var old=bot.jobs;string source=bot.source;bot.source=activePath;bot.jobs=list;
+   try{WriteBot(bot);}catch{bot.jobs=old;bot.source=source;return "저장 실패 · 목록을 변경하지 못했어요.";}
+  }
+  var sb=new StringBuilder(notice);
+  for(int i=0;i<list.Count;i++){
+   var j=list[i];sb.AppendLine("**"+(i+1)+". "+Clean(j.name)+" × "+j.count+"**  ·  "+j.time.ToString("MM/dd HH:mm")+" 등록");
+  }
+  if(list.Count==0)sb.AppendLine("등록한 제작이 없어요. /제작 에 품목과 수량을 넣어 등록하세요.");
+  return sb+"\n수동 등록 목록 · Follow 완료 로그의 품목과 수량이 일치하면 1건씩 제거돼요. 취소한 항목은 삭제해 주세요.";
+ }
+ string History(bool powerOnly){
+  var sb=new StringBuilder();int count=0;
+  for(int i=entries.Count-1;i>=0&&count<10;i--){
+   var x=entries[i];
+   if(x.source!=activePath||x.testOnly||(powerOnly?x.kind!=1:x.item==null))continue;
+   sb.AppendLine("**"+x.time.ToString("MM/dd HH:mm:ss")+"**  "+(powerOnly?Clean(x.body)+"\n"+Clean(x.details):Clean(x.item)+" × "+Clean(x.count)+" · "+Clean(x.elapsed)));count++;
+  }
+  return count==0?"이번 실행에 기록된 알림이 없어요.":sb.ToString();
+ }
+ static string Str(Dict d,string key){object v;return d!=null&&d.TryGetValue(key,out v)&&v!=null?v.ToString():"";}
+ static Dict Sub(Dict d,string key){object v;return d!=null&&d.TryGetValue(key,out v)?v as Dict:null;}
+ static bool Authorized(BotConfig config,Dict d){
+  return ValidBot(config)&&Str(d,"guild_id")==config.server&&Str(Sub(Sub(d,"member"),"user"),"id")==config.owner;
+ }
+ object Answer(Dict d){
+  if(!Authorized(bot,d))return new{flags=64,content="이 계정에는 조회 권한이 없어요."};
+  var data=Sub(d,"data");string cmd=Str(data,"name");var opts=new Dict();
+  object raw;
+  if(data!=null&&data.TryGetValue("options",out raw)&&raw is System.Collections.IEnumerable)
+   foreach(var o in (System.Collections.IEnumerable)raw)opts[Str(o as Dict,"name")]=Str(o as Dict,"value");
+  bool power=cmd=="파워페일",jobs=cmd=="제작";
+  if(!power&&!jobs&&cmd!="기록")return new{flags=64,content="지원하지 않는 명령어예요."};
+  string detail=jobs?Jobs(opts):History(power);
+  string status=!watching?"감시 중지":waiting?"로그 연결 대기":"감시 중";
+  var embed=new{title=jobs?"AE2 · 등록한 제작":power?"Power Fail · 최근 경고":"AE2 · 최근 제작 완료",description=detail,color=jobs?0x6688ed:power?0xf05f61:0x50c897,footer=new{text=status+(jobs?" · 실시간 CPU 조회 불가":" · 이번 실행 중 최근 10건")}};
+  return new{flags=64,embeds=new[]{embed},allowed_mentions=new{parse=new string[0]}};
+ }
+ const string Api="https://discord.com/api/v10/";
+ static StringContent JsonBody(object data){return new StringContent(new JavaScriptSerializer().Serialize(data),Encoding.UTF8,"application/json");}
+ static object[] Definitions(){
+  return new object[]{
+   new{name="제작",description="등록 목록 조회 · 품목과 수량으로 추가하거나 번호로 삭제",options=new object[]{
+    new{type=3,name="품목",description="Follow 완료 메시지와 같은 영문 이름",max_length=80},
+    new{type=4,name="수량",description="제작 수량",min_value=1,max_value=int.MaxValue},
+    new{type=4,name="삭제",description="목록에서 지울 번호 (게임 제작은 유지)",min_value=1,max_value=15}}},
+   new{name="기록",description="최근 AE2 제작 완료 최대 10건"},
+   new{name="파워페일",description="최근 Power Fail 경고 최대 10건"}
+  };
+ }
+ class BotError:Exception{public BotError(string s):base(s){}}
+ static async Task Register(HttpClient net,BotConfig b,string app,Cancel ct){
+  if(!Snow(app))throw new InvalidDataException();
+  foreach(object def in Definitions()){
+   using(var req=new HttpRequestMessage(HttpMethod.Post,Api+"applications/"+app+"/guilds/"+b.server+"/commands")){
+    req.Headers.Authorization=new System.Net.Http.Headers.AuthenticationHeaderValue("Bot",b.token);
+    req.Content=JsonBody(def);
+    using(var res=await net.SendAsync(req,ct)){
+     int code=(int)res.StatusCode;
+     if(code>=400&&code<500&&code!=429)throw new BotError("등록 실패 "+code+" · 서버 ID와 봇 초대를 확인하세요");
+     res.EnsureSuccessStatusCode();
+    }
+   }
+  }
+ }
+ async Task Reply(HttpClient net,Dict d,Cancel ct){
+  string id=Str(d,"id"),token=Str(d,"token");
+  if(Str(d,"type")!="2"||!Snow(id)||token.Length<1||token.Length>1024||ct.IsCancellationRequested)return;
+  try{
+   using(var body=JsonBody(new{type=4,data=Answer(d)}))
+   using(var response=await net.PostAsync(Api+"interactions/"+id+"/"+Uri.EscapeDataString(token)+"/callback",body,ct))response.EnsureSuccessStatusCode();
+  }catch{if(!ct.IsCancellationRequested)Note("디스코드 명령어 응답 실패 · /제작 으로 현재 목록을 확인하세요.");}
+ }
+ static Task Packet(SocketClient ws,int op,object data,Cancel ct){
+  byte[] bytes=Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(new{op=op,d=data}));
+  return ws.SendAsync(new ArraySegment<byte>(bytes),System.Net.WebSockets.WebSocketMessageType.Text,true,ct);
+ }
+ static async Task<Dict> ReceivePacket(SocketClient ws,Cancel ct){
+  using(var stream=new MemoryStream()){
+   var bytes=new byte[8192];
+   while(true){
+    var r=await ws.ReceiveAsync(new ArraySegment<byte>(bytes),ct);
+    if(r.CloseStatus.HasValue){
+     int code=(int)r.CloseStatus.Value;
+     if(code==4004)throw new BotError("토큰을 확인하세요");
+     if(code>=4010&&code<=4014)throw new BotError("Gateway 설정 오류 "+code);
+     throw new IOException();
+    }
+    if(r.Count+stream.Length>4194304)throw new InvalidDataException();
+    stream.Write(bytes,0,r.Count);
+    if(r.EndOfMessage)return new JavaScriptSerializer{MaxJsonLength=4194304}.Deserialize<Dict>(Encoding.UTF8.GetString(stream.ToArray()));
+   }
+  }
+ }
+ async void RunBot(BotConfig b,Cancel stop){
+  using(var net=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false}){Timeout=TimeSpan.FromSeconds(8)}){
+   net.DefaultRequestHeaders.UserAgent.ParseAdd("DiscordBot (https://github.com/yourhe5/GTNH-AE2-Discord, 1.7)");
+   bool registered=false;
+   int retry=10;
+   while(!stop.IsCancellationRequested){
+    try{
+     commands.Text="디스코드 명령어 · 연결 중";
+     using(var ws=new SocketClient())
+     using(var life=System.Threading.CancellationTokenSource.CreateLinkedTokenSource(stop)){
+      var ct=life.Token;life.CancelAfter(25000);
+      await ws.ConnectAsync(new Uri("wss://gateway.discord.gg/?v=10&encoding=json"),ct);
+      var hello=await ReceivePacket(ws,ct);
+      int interval=int.Parse(Str(Sub(hello,"d"),"heartbeat_interval"));
+      if(Str(hello,"op")!="10"||interval<1000||interval>120000)throw new InvalidDataException();
+      await Packet(ws,2,new{token=b.token,intents=0,properties=new{os="windows",browser="GTNH",device="GTNH"}},ct);
+      object seq=null;bool ack=true;
+      Task due=Task.Delay(new Random().Next(interval),ct);
+      var read=ReceivePacket(ws,ct);
+      while(true){
+       await Task.WhenAny(read,due);ct.ThrowIfCancellationRequested();
+       if(due.IsCompleted){
+        if(!ack)throw new IOException();
+        await Packet(ws,1,seq,ct);ack=false;due=Task.Delay(interval,ct);
+       }
+       if(!read.IsCompleted)continue;
+       var packet=await read;string op=Str(packet,"op");
+       if(op=="7"||op=="9")throw new IOException();
+       if(op=="11")ack=true;
+       if(op=="1")await Packet(ws,1,seq,ct);
+       if(op=="0"){
+        seq=packet["s"];var d=Sub(packet,"d");
+        if(Str(packet,"t")=="READY"){
+         life.CancelAfter(-1);
+         if(!registered){await Register(net,b,Str(Sub(d,"application"),"id"),ct);registered=true;}
+         ct.ThrowIfCancellationRequested();retry=10;commands.Text="디스코드 명령어 · 연결됨";
+        }else if(Str(packet,"t")=="INTERACTION_CREATE")await Reply(net,d,ct);
+       }
+       read=ReceivePacket(ws,ct);
+      }
+     }
+    }catch(BotError e){
+     if(!stop.IsCancellationRequested){commands.Text="디스코드 명령어 · 연결 실패";Note("디스코드 봇 · "+e.Message);}return;
+    }catch{
+     if(stop.IsCancellationRequested)return;
+     commands.Text="디스코드 명령어 · 재연결 대기";
+     try{await Task.Delay(retry*1000,stop);}catch(OperationCanceledException){return;}
+     retry=Math.Min(300,retry*2);
+    }
+   }
+  }
+ }
  public App(){
   Font=new Font("Malgun Gothic",10);Text=DisplayName;ClientSize=new Size(574,432);
   StartPosition=FormStartPosition.CenterScreen;FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
@@ -1320,7 +1561,7 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
    var data=Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(cfg),null,DataProtectionScope.CurrentUser)).Split('\n');
    if(data.Length>=2&&ValidHook(data[1])){activePath=data[0];activeHook=data[1];if(data.Length==3&&Regex.IsMatch(data[2],"^[01]{5}$"))flags=data[2];}
   }}catch{Note("저장된 설정을 읽지 못했습니다. 다시 입력하세요.");}
-  client.DefaultRequestHeaders.UserAgent.ParseAdd("GTNH-AE2-Discord/1.6");
+  client.DefaultRequestHeaders.UserAgent.ParseAdd("GTNH-AE2-Discord/1.7");
   Icon=new Icon(logoStream,32,32);tray.Icon=Icon;tray.Text="GTNH 제작 알림 • 대기";
   var menu=new ContextMenuStrip();
   menu.Items.Add("제작 알림 열기",null,(s,e)=>OpenSettings());
@@ -1332,6 +1573,18 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
    catch{Note("업데이트 설정 저장 실패");}
   };
   menu.Items.Add(check);
+  menu.Items.Add(commands);commands.Click+=(s,e)=>EditBot();
+#if !UPDATE_TEST
+  var botHandle=Handle; BeginInvoke(new Action(()=>{
+   try{
+    if(File.Exists(BotFile)){
+     bot=new JavaScriptSerializer().Deserialize<BotConfig>(Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(BotFile),null,DataProtectionScope.CurrentUser)));
+     if(!ValidBot(bot))throw new InvalidDataException();
+     StartBot();
+    }
+   }catch{bot=new BotConfig();Note("디스코드 명령어 설정을 다시 입력하세요.");}
+  }));
+#endif
   updates.Tick+=async(s,e)=>await Check(false);
 #if !UPDATE_TEST
   if(check.Checked){updates.Start();var delay=new Timer{Interval=5000};delay.Tick+=async(s,e)=>{delay.Stop();delay.Dispose();if(check.Checked)await Check(false);};delay.Start();}
@@ -1339,7 +1592,7 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
   menu.Items.Add("완전히 종료",null,(s,e)=>{quitting=true;Close();});
   tray.ContextMenuStrip=menu;tray.DoubleClick+=(s,e)=>OpenSettings();tray.Visible=true;
   FormClosing+=(s,e)=>{if(!quitting&&watching&&e.CloseReason==CloseReason.UserClosing){e.Cancel=true;Hide();}};
-  FormClosed+=(s,e)=>{closing=true;updates.Stop();timer.Stop();tray.Visible=false;tray.Dispose();client.Dispose();art.Dispose();foreach(var sprite in cache.Values)sprite.Dispose();logoStream.Dispose();tips.Dispose();tiny.Dispose();strong.Dispose();caption.Dispose();};
+  FormClosed+=(s,e)=>{closing=true;StopBot();updates.Stop();timer.Stop();tray.Visible=false;tray.Dispose();client.Dispose();art.Dispose();foreach(var sprite in cache.Values)sprite.Dispose();logoStream.Dispose();tips.Dispose();tiny.Dispose();strong.Dispose();caption.Dispose();};
   Resize+=(s,e)=>{if(watching&&WindowState==FormWindowState.Minimized)Hide();};
   browse.Click+=(s,e)=>{
    selecting=true;
@@ -1471,15 +1724,35 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
     Settings(true);hook.Text="invalid";Settings(false);
     if(!Configured||hook.Text!=activeHook||!watching)throw new Exception("Settings cancel");
     string power=Craft.Alert("[20:22:14] [Client thread/INFO]: [CHAT] Mega Blast Furnace at X=-120 Y=64 Z=350 in Dimension 0 powerfailed 2 times 0s ago");
+    var jobs=new List<Job>{new Job{name="Circuit",count="64"},new Job{name="Circuit",count="64"}};
+    if(RemoveDone(jobs,"Circuit","1")||!RemoveDone(jobs,"[CIRCUIT]","64")||jobs.Count!=1)throw new Exception("Job matching");
+    var serializer=new JavaScriptSerializer();
+    var config=new BotConfig{token=new string('a',60),owner="123456789012345678",server="234567890123456789"};
+    var interaction=serializer.Deserialize<Dict>(serializer.Serialize(new{guild_id=config.server,member=new{user=new{id=config.owner}},data=new{name="기록"}}));
+    if(!Authorized(config,interaction)||!serializer.Serialize(Answer(interaction)).Contains("권한"))throw new Exception("Command authorization");
+    bot=config;
+    var add=serializer.Deserialize<Dict>(serializer.Serialize(new{guild_id=config.server,member=new{user=new{id=config.owner}},data=new{name="제작",options=new object[]{new{name="품목",value="Circuit"},new{name="수량",value=64}}}}));
+    if(!serializer.Serialize(Answer(add)).Contains("Circuit")||bot.jobs.Count!=1)throw new Exception("Register job");
+    if(!serializer.Serialize(Answer(interaction)).Contains("\"flags\":64"))throw new Exception("Ephemeral");
+    MatchDone(Craft.Parse("[CHAT] Crafting of 64 * Circuit finished in 1s."));
+    if(bot.jobs.Count!=0)throw new Exception("Complete job");
+    File.Delete(BotFile);bot=new BotConfig();
+    interaction["guild_id"]="123";
+    if(Authorized(config,interaction)||Definitions().Length!=3)throw new Exception("Command scope");
     DateTime now=DateTime.UtcNow;
     if(power==null||!craft.Allow(power,now)||craft.Allow(power,now)||!craft.Allow(power,now.AddSeconds(61)))throw new Exception("Power warning");
     if(!Embed(EventEntry(power),false).Contains("X=-120"))throw new Exception("Coordinates");
     if(Craft.Alert("[CHAT] <player> Power Fail")!=null||Craft.Alert("[10:10] [Client thread/INFO]: Stopping!")!="Q")throw new Exception("Event filter");
     if(Craft.Alert("[10:10] [Client thread/INFO]: Disconnected from server")!="D"||Craft.Alert("[10:10] [Client thread/FATAL]: Unreported exception thrown!")!="X")throw new Exception("Game events");
     if(ItemUrl("Cosmic Neutronium Ingot")==null||ItemUrl("Electric Motor (UHV)")==null||ItemUrl("unknown")!=null)throw new Exception("Catalog");
+    if(!History(true).Contains("X=-120"))throw new Exception("Power history");
     flags="10001";if(EventEntry(power)!=null||EventEntry("X")!=null||EventEntry("D")!=null)throw new Exception("Disabled");
     flags="11111";
     var testEntry=CraftEntry(Craft.Parse("[CHAT] Crafting of 1024 * Cosmic Neutronium Ingot finished in 1s."));
+    if(!History(false).Contains("Cosmic Neutronium"))throw new Exception("Craft history");
+    testEntry.testOnly=true;
+    if(History(false).Contains("Cosmic Neutronium"))throw new Exception("Test history");
+    testEntry.testOnly=false;
     using(var mock=new Bitmap(16,16)){
      testEntry.icon=mock;
      using(var request=RequestBody(testEntry,true)){
