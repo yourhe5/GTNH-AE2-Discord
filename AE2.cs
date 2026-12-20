@@ -11,10 +11,10 @@ using System.Web.Script.Serialization;
 using System.Collections.Generic;
 
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
-[assembly: System.Reflection.AssemblyVersion("1.3.2.0")]
+[assembly: System.Reflection.AssemblyVersion("1.4.0.0")]
 public class Craft {
  public static string Parse(string line){
-  var m=Regex.Match(Regex.Replace(line,"§[0-9a-fklmnor]","",RegexOptions.IgnoreCase),@"\[CHAT\]\s*(?:\[AE2\]\s*)?Crafting of\s+([\d,]+)\s*[*×x]\s*(.{1,400}?)\s+finished in\s+(.{1,80}?)\.?\s*$",RegexOptions.IgnoreCase);
+  var m=Regex.Match(Regex.Replace(line,"§[0-9a-fklmnor]","",RegexOptions.IgnoreCase),@"^(?:\[[^\]\r\n]{1,128}\]\s*){0,5}(?::\s*)?\[CHAT\]\s*(?:\[AE2\]\s*)?Crafting of\s+([\d,]+)\s*[*×x]\s*(.{1,400}?)\s+finished in\s+(.{1,80}?)\.?\s*$",RegexOptions.IgnoreCase);
   if(!m.Success)return null;
   return "✅ **AE2 제작 완료**\n"+m.Groups[2].Value+" × "+m.Groups[1].Value+"\n소요 시간  "+m.Groups[3].Value;
  }
@@ -34,7 +34,7 @@ public class Craft {
    if(last<0){if(n==buf.Length)pos+=n;return list;}
    pos+=last+1;
    foreach(var line in Encoding.UTF8.GetString(buf,0,last+1).Split('\n')){
-    if(!line.Contains("[CHAT]"))continue;
+    if(line.Length>8192||!line.Contains("[CHAT]"))continue;
     string msg=Parse(line);if(msg!=null)list.Add(msg);
    }
   }
@@ -162,16 +162,87 @@ public class App:Form {
  static readonly Version current=typeof(App).Assembly.GetName().Version;
  readonly Timer updates=new Timer{Interval=21600000};
  bool checking,ready;
+ static bool AllowedAsset(Uri uri){
+  return uri.IsAbsoluteUri && uri.Scheme=="https" && uri.IsDefaultPort && uri.UserInfo.Length==0 &&
+   (uri.Host=="github.com" || uri.Host=="release-assets.githubusercontent.com" || uri.Host=="objects.githubusercontent.com");
+ }
+ static async Task<byte[]> Download(HttpClient net,Uri url){
+  for(int i=0;i<4;i++){
+   if(!AllowedAsset(url))throw new InvalidDataException();
+   using(var r=await net.GetAsync(url)){
+    if((int)r.StatusCode>=300 && (int)r.StatusCode<400 && r.Headers.Location!=null){
+     url=new Uri(url,r.Headers.Location);continue;
+    }
+    r.EnsureSuccessStatusCode();
+    return await r.Content.ReadAsByteArrayAsync();
+   }
+  }
+  throw new InvalidDataException();
+ }
+ static string Prefix(string key){return @"Local\AE2Discord-"+key;}
+ static string OldFile(string key){return Application.ExecutablePath+"."+key+".old";}
+ static bool resume,hidden;
+ static long offset,stamp;
+ static string oldFile;
+ bool automatic=true,dirty,closing,selecting;
+ void Install(byte[] bytes,string digest,Version next){
+  string exe=Application.ExecutablePath;
+  string key=Guid.NewGuid().ToString("N");
+  string tmp=exe+"."+key+".tmp", backup=OldFile(key);
+  using(var started=new System.Threading.EventWaitHandle(false,System.Threading.EventResetMode.AutoReset,Prefix(key)+"-started"))
+  using(var go=new System.Threading.EventWaitHandle(false,System.Threading.EventResetMode.AutoReset,Prefix(key)+"-go")){
+   using(var f=new FileStream(tmp,FileMode.CreateNew,FileAccess.Write,FileShare.None)){
+    f.Write(bytes,0,bytes.Length);f.Flush(true);
+   }
+   try{
+    var asm=System.Reflection.AssemblyName.GetAssemblyName(tmp);
+    if(asm.Name!="AE2Discord"||asm.Version!=next||!Verified(File.ReadAllBytes(tmp),digest))throw new InvalidDataException();
+    var launch=new System.Diagnostics.ProcessStartInfo(exe){UseShellExecute=false,WorkingDirectory=Path.GetDirectoryName(exe)};
+    launch.Arguments="--upgrade "+key+" "+(watching?"1":"0")+" "+(Visible?"0":"1")+" "+craft.pos+" "+craft.created.Ticks;
+    File.Move(exe,backup);
+    try{
+     File.Move(tmp,exe);
+    }catch{File.Move(backup,exe);throw;}
+    try{
+     using(var guard=File.Open(exe,FileMode.Open,FileAccess.Read,FileShare.Read)){
+      if(!Verified(File.ReadAllBytes(exe),digest))throw new InvalidDataException();
+      using(var child=System.Diagnostics.Process.Start(launch)){
+       if(child==null||!started.WaitOne(15000)||child.HasExited)throw new IOException("Restart failed");
+       go.Set();
+      }
+     }
+    }catch{
+     File.Move(exe,tmp);
+     try{File.Move(backup,exe);}catch{File.Move(tmp,exe);throw;}
+     throw;
+    }
+    ready=true;updates.Stop();quitting=true;Close();
+   }finally{if(File.Exists(tmp))File.Delete(tmp);}
+  }
+ }
+ static bool ReadHandoff(string[] a){
+  if(a.Length!=6||a[0]!="--upgrade"||!Regex.IsMatch(a[1],@"\A[a-f0-9]{32}\z")||
+    !long.TryParse(a[4],out offset)||offset<0||!long.TryParse(a[5],out stamp)||stamp<0||stamp>DateTime.MaxValue.Ticks)return false;
+  resume=a[2]=="1";hidden=a[3]=="1";oldFile=OldFile(a[1]);return true;
+ }
+ async void Cleanup(){
+  if(oldFile==null)return;
+  for(int i=0;i<20;i++){
+   await Task.Delay(500);
+   try{File.Delete(oldFile);return;}catch(IOException){}catch(UnauthorizedAccessException){}
+  }
+  if(!closing)Note("이전 실행 파일 정리 지연 • 파일 잠금 상태 확인");
+ }
  static bool Verified(byte[] bytes,string digest){
   using(var h=SHA256.Create()){
    return string.Equals("sha256:"+BitConverter.ToString(h.ComputeHash(bytes)).Replace("-",""),digest,StringComparison.OrdinalIgnoreCase);
   }
  }
  async Task Check(bool manual){
-  if(checking||ready)return;
+  if(checking||ready||closing)return;
   checking=true;
   try{
-   using(var net=new HttpClient{Timeout=TimeSpan.FromSeconds(30),MaxResponseContentBufferSize=5242880}){
+   using(var net=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false}){Timeout=TimeSpan.FromSeconds(30),MaxResponseContentBufferSize=5242880}){
     net.DefaultRequestHeaders.UserAgent.ParseAdd("GTNH-AE2-Discord/"+current.ToString(3));
     var json=new JavaScriptSerializer();
     var repo=json.Deserialize<Repo>(await net.GetStringAsync("https://api.github.com/repos/yourhe5/GTNH-AE2-Discord"));
@@ -182,22 +253,16 @@ public class App:Form {
     if(next<=current){if(manual)Note("최신 버전입니다.");return;}
     var a=Array.Find(r.assets,x=>x.name=="AE2Discord.exe");
     if(a==null||a.size<1024||a.size>5242880||string.IsNullOrEmpty(a.digest))throw new InvalidDataException();
-    var bytes=await net.GetByteArrayAsync("https://github.com/yourhe5/GTNH-AE2-Discord/releases/download/"+r.tag_name+"/AE2Discord.exe");
+    var bytes=await Download(net,new Uri("https://github.com/yourhe5/GTNH-AE2-Discord/releases/download/"+r.tag_name+"/AE2Discord.exe"));
     if(bytes.Length!=a.size||!Verified(bytes,a.digest))throw new InvalidDataException();
-    var exe=Application.ExecutablePath;
-    var tmp=exe+"."+Guid.NewGuid().ToString("N")+".tmp";
-    string backup=exe+"."+current.ToString(3)+".bak";
-    try{
-     File.WriteAllBytes(tmp,bytes);
-     var asm=System.Reflection.AssemblyName.GetAssemblyName(tmp);
-     if(asm.Name!="AE2Discord"||asm.Version!=next||!Verified(File.ReadAllBytes(tmp),a.digest))throw new InvalidDataException();
-     File.Move(exe,backup);
-     try{File.Move(tmp,exe);}catch{File.Move(backup,exe);throw;}
-     ready=true;updates.Stop();
-     Note(r.tag_name+" 준비 완료 • 다음 실행부터 적용됩니다.");
-    }finally{if(File.Exists(tmp))File.Delete(tmp);}
+    while(busy&&!closing)await Task.Delay(250);
+    if(closing||(!manual&&!automatic))return;
+    if(dirty||!Enabled||selecting){Note("업데이트 보류 • 설정 저장 후 다시 확인하세요.");return;}
+    timer.Stop();
+    try{Install(bytes,a.digest,next);}
+    finally{if(!ready&&watching&&!closing)timer.Start();}
    }
-  }catch(Exception e){Note("업데이트 보류 • "+e.GetType().Name+" • 기존 버전 유지");}
+  }catch(Exception e){if(!closing)Note("업데이트 보류 • "+e.GetType().Name+" • 실행 경로와 권한을 확인하세요.");}
   finally{checking=false;}
  }
  public App(){
@@ -213,7 +278,7 @@ public class App:Form {
    var data=Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(cfg),null,DataProtectionScope.CurrentUser)).Split('\n');
    path.Text=data[0];hook.Text=data[1];
   }}catch{Note("저장된 설정을 읽지 못했습니다. 다시 입력하세요.");}
-  client.DefaultRequestHeaders.UserAgent.ParseAdd("GTNH-AE2-Discord/1.3");
+  client.DefaultRequestHeaders.UserAgent.ParseAdd("GTNH-AE2-Discord/1.4");
   Place(auto,"윈도우 로그인 시 자동 감시",20,231,290,34);
   auto.Checked=File.Exists(link);
   var save=new Button();Place(save,"자동 시작 설정 적용",315,231,275,34);
@@ -221,28 +286,32 @@ public class App:Form {
   Icon=new Icon(logoStream,32,32);tray.Icon=Icon;tray.Text="AE2 Discord • 대기";
   var menu=new ContextMenuStrip();
   menu.Items.Add("설정 열기",null,(s,e)=>OpenSettings());
-  menu.Items.Add("업데이트 확인",null,async(s,e)=>{OpenSettings();if(ready)Note("다음 실행부터 새 버전이 적용됩니다.");else await Check(true);});
+  menu.Items.Add("업데이트 확인",null,async(s,e)=>{OpenSettings();await Check(true);});
   var check=new ToolStripMenuItem("자동 업데이트"){CheckOnClick=true};
   var off=Path.Combine(Path.GetDirectoryName(cfg),"updates.off");
-  check.Checked=!File.Exists(off);
+  check.Checked=automatic=!File.Exists(off);
   check.CheckedChanged+=(s,e)=>{
    try{
     Directory.CreateDirectory(Path.GetDirectoryName(cfg));
+    automatic=check.Checked;
     if(check.Checked){File.Delete(off);updates.Start();}else{File.WriteAllText(off,"off");updates.Stop();}
     Note(check.Checked?"자동 업데이트 켜짐":"자동 업데이트 꺼짐");
    }catch{Note("업데이트 설정 저장 실패");}
   };
   menu.Items.Add(check);
   updates.Tick+=async(s,e)=>await Check(false);
+#if !UPDATE_TEST
   if(check.Checked){updates.Start();var delay=new Timer{Interval=5000};delay.Tick+=async(s,e)=>{delay.Stop();delay.Dispose();if(check.Checked)await Check(false);};delay.Start();}
+#endif
   menu.Items.Add("완전히 종료",null,(s,e)=>{quitting=true;Close();});
   tray.ContextMenuStrip=menu;tray.DoubleClick+=(s,e)=>OpenSettings();tray.Visible=true;
   FormClosing+=(s,e)=>{if(!quitting&&watching&&e.CloseReason==CloseReason.UserClosing){e.Cancel=true;Hide();}};
-  FormClosed+=(s,e)=>{timer.Stop();tray.Visible=false;tray.Dispose();client.Dispose();logoStream.Dispose();};
+  FormClosed+=(s,e)=>{closing=true;updates.Stop();timer.Stop();tray.Visible=false;tray.Dispose();client.Dispose();logoStream.Dispose();};
   Resize+=(s,e)=>{if(watching&&WindowState==FormWindowState.Minimized)Hide();};
   Note("감시 시작 후 자동 시작 설정을 적용하세요. 종료는 트레이 우클릭.");
 
-  browse.Click+=(s,e)=>{using(var d=new OpenFileDialog{Filter="Minecraft 로그|latest.log",Title="GTNH 클라이언트 로그 선택"})if(d.ShowDialog()==DialogResult.OK)path.Text=d.FileName;};
+  hook.TextChanged+=(s,e)=>dirty=true;path.TextChanged+=(s,e)=>dirty=true;
+  browse.Click+=(s,e)=>{selecting=true;try{using(var d=new OpenFileDialog{Filter="Minecraft 로그|latest.log",Title="GTNH 클라이언트 로그 선택"})if(d.ShowDialog()==DialogResult.OK)path.Text=d.FileName;}finally{selecting=false;}};
   test.Click+=async(s,e)=>{if(!Valid())return; Lock(true);try{await Send("🧪 **테스트 알림**\n"+Craft.Parse("[CHAT] Crafting of 1024 * Cosmic Neutronium Ingot finished in 01:32:15."));}finally{Lock(false);}};
   start.Click+=(s,e)=>{
    if(watching){timer.Stop();watching=false;tray.Text="AE2 Discord • 중지";Lock(false);Note("감시 중지");return;}
@@ -251,7 +320,7 @@ public class App:Form {
    try{
     Directory.CreateDirectory(Path.GetDirectoryName(cfg));
     File.WriteAllBytes(cfg,ProtectedData.Protect(Encoding.UTF8.GetBytes(path.Text+"\n"+hook.Text.Trim()),null,DataProtectionScope.CurrentUser));
-    MonitorLog();
+    dirty=false;MonitorLog();
    }catch(Exception ex){Note("파일 또는 설정 접근 실패 • "+ex.GetType().Name);}
   };
   timer.Tick+=async(s,e)=>{
@@ -263,13 +332,25 @@ public class App:Form {
    }catch(Exception ex){if(!waiting)Note("로그 대기 중 • "+ex.GetType().Name);waiting=true;}
    finally{Lock(false);}
   };
-  if(Array.IndexOf(Environment.GetCommandLineArgs(),"--tray")>=0 && path.Text.Length>0 && Valid()){
+  if(oldFile!=null){
+   var handle=Handle;
+   if(resume){
+    if(!Valid()||path.Text.Length==0)throw new InvalidDataException();
+    watching=true;Lock(false);timer.Start();tray.Text="AE2 Discord • 감시 중";craft.pos=offset;craft.created=new DateTime(stamp,DateTimeKind.Utc);
+    initialHide=hidden;
+   }
+   Note("업데이트 완료 • "+current.ToString(3));
+  }
+  else if(Array.IndexOf(Environment.GetCommandLineArgs(),"--tray")>=0 && path.Text.Length>0 && Valid()){
    try{var handle=Handle;MonitorLog();initialHide=true;}catch{Note("자동 감시 시작 실패. 로그 경로를 확인하세요.");}
   }
  }
  bool Valid(){
-  if(Regex.IsMatch(hook.Text.Trim(),@"^https://(?:canary\.|ptb\.)?discord(?:app)?\.com/api/(?:v[0-9]+/)?webhooks/[0-9]+/[A-Za-z0-9_.-]+$"))return true;
+  if(ValidHook(hook.Text.Trim()))return true;
   Note("디스코드 웹후크 URL 형식을 확인하세요.");return false;
+ }
+ static bool ValidHook(string url){
+  return url.Length<=512 && Regex.IsMatch(url,@"^https://(?:canary\.|ptb\.)?discord(?:app)?\.com/api/(?:v[0-9]+/)?webhooks/[0-9]+/[A-Za-z0-9_-]+\z");
  }
  void Lock(bool b){busy=b;test.Enabled=start.Enabled=!b;hook.Enabled=browse.Enabled=!watching&&!b;start.Text=watching?"감시 중지":"저장하고 감시 시작";}
  public static string Diagnose(Exception ex){
@@ -301,6 +382,9 @@ public class App:Form {
  }
  async Task Send(string msg){
   try{
+#if UPDATE_TEST
+   throw new Exception("Unexpected outgoing notification during self-test");
+#else
    var json=new JavaScriptSerializer().Serialize(new{username="GTNH • AE2",avatar_url=AvatarUrl,content=msg,allowed_mentions=new{parse=new string[0]},flags=4});
    for(int i=0;i<3;i++){
     using(var body=new StringContent(json,Encoding.UTF8,"application/json"))
@@ -312,15 +396,75 @@ public class App:Form {
      Note("전송 실패 • HTTP "+code+" • "+reason);return;
     }
    }
+#endif
   }catch(Exception ex){Note(Diagnose(ex));}
  }
- [STAThread]public static void Main(){
+#if UPDATE_TEST
+ // CI only. No external connections or real settings.
+ async void TestUpgrade(bool child){
+  try{
+   updates.Stop();automatic=false;
+   var dir=Path.GetDirectoryName(Application.ExecutablePath);
+   var logPath=Path.Combine(dir,"latest.log");
+   if(!child){
+    if(Craft.Parse("[20:21:32] [Client thread/INFO] [minecraft/GuiNewChat]: [CHAT] Crafting of 24 * 회로 finished in 1s.")==null ||
+       Craft.Parse("[CHAT] <player> [CHAT] Crafting of 24 * Spam finished in 1s.")!=null ||
+       ValidHook("https://discord.com.example.org/api/webhooks/123/test")||
+       AllowedAsset(new Uri("http://github.com/"))||AllowedAsset(new Uri("https://github.com.example.org/")))throw new Exception("Filters");
+    File.WriteAllText(logPath,"history\n");
+    path.Text=logPath;hook.Text="https://discord.com/api/webhooks/123/test";
+    start.PerformClick();
+    if(!watching)throw new Exception("Monitor did not start");
+    timer.Stop();Hide();
+    File.AppendAllText(logPath,"[CHAT] Crafting of 2 * Circuit finished in 2s.\n");
+    var b=File.ReadAllBytes(Path.Combine(dir,"next.bin"));
+    string digest;
+    using(var h=SHA256.Create())digest="sha256:"+BitConverter.ToString(h.ComputeHash(b)).Replace("-","");
+    try{Install(b,"sha256:bad",current);throw new Exception("Bad checksum accepted");}catch(InvalidDataException){}
+    Install(b,digest,System.Reflection.AssemblyName.GetAssemblyName(Path.Combine(dir,"next.bin")).Version);
+   }else{
+    timer.Stop();
+    var alerts=craft.Read(logPath);
+    if(!watching||!hidden||Visible||alerts.Count!=1||!alerts[0].Contains("Circuit")||craft.Read(logPath).Count!=0)throw new Exception("Resume");
+    await Task.Delay(2300);
+    if(File.Exists(oldFile)||Directory.GetFiles(dir,"*.tmp").Length>0)throw new Exception("Cleanup");
+    File.WriteAllText(Path.Combine(dir,"passed.txt"),current.ToString());
+    quitting=true;Close();
+   }
+  }catch(Exception e){File.WriteAllText(Path.Combine(Path.GetDirectoryName(Application.ExecutablePath),"failed.txt"),e.ToString());Environment.Exit(1);}
+ }
+#endif
+ [STAThread]public static void Main(string[] args){
   System.Net.ServicePointManager.SecurityProtocol=System.Net.SecurityProtocolType.SystemDefault;
   System.Net.ServicePointManager.Expect100Continue=false;
-  Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);bool first;
-  using(var single=new System.Threading.Mutex(true,@"Local\GTNH-AE2-Discord-12",out first)){
-   if(first)Application.Run(new App());
-   else if(Environment.GetCommandLineArgs().Length==1)MessageBox.Show("이미 실행 중입니다. 시계 옆 숨겨진 아이콘에서 AE2 Discord를 더블클릭하세요.");
+  Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
+  bool upgrade=args.Length>0&&args[0]=="--upgrade";
+  App app=null;
+  using(var single=new System.Threading.Mutex(false,@"Local\GTNH-AE2-Discord-12")){
+   if(upgrade){
+    if(!ReadHandoff(args))return;
+    try{
+     using(var started=System.Threading.EventWaitHandle.OpenExisting(Prefix(args[1])+"-started"))
+     using(var go=System.Threading.EventWaitHandle.OpenExisting(Prefix(args[1])+"-go")){
+      app=new App();started.Set();
+      if(!go.WaitOne(20000)){app.tray.Dispose();return;}
+     }
+    }catch{return;}
+   }
+   bool acquired;
+   try{acquired=single.WaitOne(upgrade?20000:0);}catch(System.Threading.AbandonedMutexException){acquired=true;}
+   if(!acquired){
+    if(args.Length==0)MessageBox.Show("이미 실행 중입니다. 트레이 아이콘을 확인하세요.");
+    return;
+   }
+   try{
+    if(app==null)app=new App();
+    if(upgrade)app.Cleanup();
+#if UPDATE_TEST
+    var t=new Timer{Interval=150};t.Tick+=(s,e)=>{t.Stop();app.TestUpgrade(upgrade);};t.Start();
+#endif
+    Application.Run(app);
+   }finally{single.ReleaseMutex();}
   }
  }
 }
