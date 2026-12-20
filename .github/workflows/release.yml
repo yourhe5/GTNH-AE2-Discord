@@ -20,7 +20,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
           $compiler = Join-Path $vs 'MSBuild\Current\Bin\Roslyn\csc.exe'
-          & $compiler /nologo /target:winexe /codepage:65001 /out:AE2Discord.exe /reference:System.Net.Http.dll /reference:System.Web.Extensions.dll /reference:System.Security.dll /reference:System.Windows.Forms.dll /reference:System.Drawing.dll AE2.cs
+          & $compiler /nologo /target:winexe /win32icon:GTNH.ico /codepage:65001 /out:AE2Discord.exe /reference:System.Net.Http.dll /reference:System.Web.Extensions.dll /reference:System.Security.dll /reference:System.Windows.Forms.dll /reference:System.Drawing.dll AE2.cs
           if ($LASTEXITCODE) {throw 'Build failed'}
           $ErrorActionPreference = 'Stop'
           $test = Join-Path $env:RUNNER_TEMP 'AE2 upgrade test'
@@ -29,7 +29,7 @@ jobs:
           if (!$src.Contains('#if UPDATE_TEST')) {throw 'Missing test'}
           $old = $src -replace 'AssemblyVersion\("[0-9.]+"\)', 'AssemblyVersion("1.0.0.0")'
           $old | Set-Content -Encoding utf8 old.cs
-          $flags = @('/nologo','/target:winexe','/codepage:65001','/define:UPDATE_TEST','/reference:System.Net.Http.dll','/reference:System.Web.Extensions.dll','/reference:System.Security.dll','/reference:System.Windows.Forms.dll','/reference:System.Drawing.dll')
+          $flags = @('/nologo','/target:winexe','/win32icon:GTNH.ico','/codepage:65001','/define:UPDATE_TEST','/reference:System.Net.Http.dll','/reference:System.Web.Extensions.dll','/reference:System.Security.dll','/reference:System.Windows.Forms.dll','/reference:System.Drawing.dll')
           & $compiler @flags "/out:$test/AE2Discord.exe" AE2.cs
           if ($LASTEXITCODE) {throw 'Test build failed'}
           Move-Item "$test/AE2Discord.exe" "$test/next.bin"
@@ -51,5 +51,5 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $v = [Reflection.AssemblyName]::GetAssemblyName("$PWD/AE2Discord.exe").Version.ToString(3)
-          gh release create "v$v" AE2Discord.exe --target $env:GITHUB_SHA --title "AE2 Discord $v" --generate-notes
+          gh release create "v$v" AE2Discord.exe --target $env:GITHUB_SHA --title "GTNH 제작 알림 $v" --generate-notes
           if ($LASTEXITCODE) {throw 'Release failed'}
