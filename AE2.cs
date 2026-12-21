@@ -15,13 +15,19 @@ using System.Web.Script.Serialization;
 using System.Collections.Generic;
 
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
-[assembly: System.Reflection.AssemblyVersion("2.2.0.0")]
+[assembly: System.Reflection.AssemblyVersion("2.3.0.0")]
 [assembly: System.Reflection.AssemblyTitle("GTNH 제작 알림")]
 [assembly: System.Reflection.AssemblyProduct("GTNH 제작 알림")]
 [assembly: System.Reflection.AssemblyDescription("GTNH AE2 자동 제작 완료 알림")]
 public class Craft {
+ static bool UnsafeText(string line){
+  return string.IsNullOrEmpty(line)||line.Length>8192||
+   Regex.IsMatch(line.TrimEnd('\r'),@"[\x00-\x08\x0a-\x1f\x7f\u202a-\u202e\u2066-\u2069]|://|www\.|discord\.gg/|/api/(?:v\d+/)?webhooks/",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
+ }
  public static string Parse(string line){
-  var m=Regex.Match(Regex.Replace(line,"§[0-9a-fklmnor]","",RegexOptions.IgnoreCase),@"^(?:\[[^\]\r\n]{1,128}\]\s*){0,5}(?::\s*)?\[CHAT\]\s*(?:\[AE2\]\s*)?Crafting of\s+([\d,]+)\s*[*×x]\s*(.{1,400}?)\s+finished in\s+(.{1,80}?)\.?\s*$",RegexOptions.IgnoreCase);
+  if(UnsafeText(line))return null;
+  line=line.TrimEnd('\r');
+  var m=Regex.Match(Regex.Replace(line,"§[0-9a-fklmnor]","",RegexOptions.IgnoreCase),@"^(?:\[[^\]\r\n]{1,128}\]\s*){0,5}(?::\s*)?\[CHAT\]\s*(?:\[AE2\]\s*)?Crafting of\s+([\d,]{1,30})\s*[*×x]\s*(.{1,400}?)\s+finished in\s+(.{1,80}?)\.?\s*$",RegexOptions.IgnoreCase);
   if(!m.Success)return null;
   return "✅ **AE2 제작 완료**\n"+m.Groups[2].Value+" × "+m.Groups[1].Value+"\n소요 시간  "+m.Groups[3].Value;
  }
@@ -29,7 +35,7 @@ public class Craft {
  static readonly Regex logPrefix=new Regex(@"^(?:\[[^\]\r\n]{1,128}\]\s*){1,5}:\s*(.*)$");
  static readonly Regex power=new Regex(@"^(?<name>[^<>\r\n]{1,140}?) at (?<coord>[^<>\r\n]{1,95}?) in (?<dim>[^<>\r\n]{1,60}?) powerfailed [\d,]+ times? .{1,70} ago[.!]?$",RegexOptions.IgnoreCase);
  public static string Alert(string line){
-  if(line.Length>8192||line.IndexOf('\u001f')>=0)return null;
+  if(UnsafeText(line))return null;
   string s=Regex.Replace(line.TrimEnd('\r'),"§[0-9a-fklmnor]","",RegexOptions.IgnoreCase);
   var p=logPrefix.Match(s);
   if(p.Success)s=p.Groups[1].Value;
@@ -90,7 +96,7 @@ public class Craft {
  // AE2's logged stack size counts intermediate steps, not the requested output.
  static readonly Regex completed=new Regex(@"^(?:\[[^\]\r\n]{1,90}\]\s*)?\[Server thread/INFO\]\s*(?:\[AE2:S(?:/[^\]\r\n]{0,60})?\])?\s*:\s*Completed job for ([^\r\n]{1,500})\.\s*$",RegexOptions.IgnoreCase);
  public static string ServerDone(string line){
-  if(line.Length>2048||line.Contains("[CHAT]"))return null;
+  if(UnsafeText(line)||line.Length>2048||line.Contains("[CHAT]"))return null;
   var m=completed.Match(line);
   if(!m.Success)return null;
   var item=Regex.Match(m.Groups[1].Value,@"^(?:-?\d+x)?([A-Za-z][A-Za-z0-9.:_/-]{0,85})(?:@([0-9]{1,9}))?$");
@@ -1287,8 +1293,39 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
  }
  public class RepoOwner {public long id {get;set;}}
  public class Repo {public RepoOwner owner {get;set;} public long id {get;set;}}
- public class Asset {public string name {get;set;} public string digest {get;set;} public long size {get;set;}}
- public class Release {public string tag_name {get;set;} public bool prerelease {get;set;} public bool draft {get;set;} public Asset[] assets {get;set;}}
+ public class Asset {public RepoOwner uploader {get;set;} public string state {get;set;} public string name {get;set;} public string digest {get;set;} public long size {get;set;}}
+ public class Release {public RepoOwner author {get;set;} public string target_commitish {get;set;} public string tag_name {get;set;} public bool prerelease {get;set;} public bool draft {get;set;} public Asset[] assets {get;set;}}
+ const string Origin="https://api.github.com/repos/yourhe5/GTNH-AE2-Discord";
+ const string WorkflowBlob="8a8f88be43031808836371430826a42411085662";
+ const long ActionsBot=41898282L;
+ static bool TrustedRelease(Release r,Asset a){
+  return r!=null&&!r.draft&&!r.prerelease&&r.author!=null&&r.author.id==ActionsBot&&
+   Regex.IsMatch(r.target_commitish??"",@"\A[0-9a-f]{40}\z")&&a!=null&&a.name=="AE2Discord.exe"&&
+   a.uploader!=null&&a.uploader.id==ActionsBot&&a.state=="uploaded"&&a.size>=1024&&a.size<=5242880&&
+   Regex.IsMatch(a.digest??"",@"\Asha256:[0-9a-fA-F]{64}\z");
+ }
+ static bool SignedSource(Dict commit,string sha){
+  var sig=Sub(Sub(commit,"commit"),"verification");
+  return Str(commit,"sha")==sha&&Str(Sub(commit,"author"),"id")=="371410982"&&
+   Str(sig,"verified")=="True"&&Str(sig,"reason")=="valid";
+ }
+ static bool FromMain(Dict run,string sha){
+  return Str(run,"workflow_id")=="461300812"&&Str(run,"head_sha")==sha&&Str(run,"head_branch")=="main"&&
+   Str(run,"event")=="push"&&Str(run,"conclusion")=="success"&&Str(Sub(run,"actor"),"id")=="371410982"&&
+   Str(Sub(run,"head_repository"),"id")=="1504296387";
+ }
+ static async Task<bool> CheckSource(HttpClient net,string sha,string tag){
+  var json=new JavaScriptSerializer{MaxJsonLength=5242880};
+  var commit=json.Deserialize<Dict>(await net.GetStringAsync(Origin+"/commits/"+tag+"?per_page=1"));
+  if(!SignedSource(commit,sha))return false;
+  var file=json.Deserialize<Dict>(await net.GetStringAsync(Origin+"/contents/.github/workflows/release.yml?ref="+sha));
+  if(Str(file,"sha")!=WorkflowBlob||Str(file,"type")!="file")return false;
+  var runs=json.Deserialize<Dict>(await net.GetStringAsync(Origin+"/actions/workflows/461300812/runs?head_sha="+sha+"&event=push&per_page=5"));
+  object raw;
+  if(runs!=null&&runs.TryGetValue("workflow_runs",out raw)&&raw is System.Collections.IEnumerable)
+   foreach(var run in (System.Collections.IEnumerable)raw)if(FromMain(run as Dict,sha))return true;
+  return false;
+ }
  static readonly Version current=typeof(App).Assembly.GetName().Version;
  readonly Timer updates=new Timer{Interval=21600000};
  bool checking,ready;
@@ -1317,6 +1354,9 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
  bool automatic=true,dirty,closing,selecting;
  void Install(byte[] bytes,string digest,Version next){
   string exe=exePath;
+  if(!File.Exists(exe))throw new FileNotFoundException();
+  if(!Verified(bytes,digest)||next<=current||(File.GetAttributes(exe)&FileAttributes.ReparsePoint)!=0||
+     File.Exists(exe+".config")||File.Exists(exe+".local")||Directory.Exists(exe+".local"))throw new InvalidDataException();
   string key=Guid.NewGuid().ToString("N");
   string tmp=exe+"."+key+".tmp", backup=OldFile(key);
   using(var started=new System.Threading.EventWaitHandle(false,System.Threading.EventResetMode.AutoReset,Prefix(key)+"-started"))
@@ -1378,11 +1418,13 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
     var repo=json.Deserialize<Repo>(await net.GetStringAsync("https://api.github.com/repos/yourhe5/GTNH-AE2-Discord"));
     if(repo.owner.id!=371410982L || repo.id!=1504296387L)throw new InvalidDataException();
     var r=json.Deserialize<Release>(await net.GetStringAsync("https://api.github.com/repos/yourhe5/GTNH-AE2-Discord/releases/latest"));
-    if(r.draft||r.prerelease||!Regex.IsMatch(r.tag_name,@"^v\d+\.\d+\.\d+$"))throw new InvalidDataException();
+    if(r.draft||r.prerelease||!Regex.IsMatch(r.tag_name,@"\Av[0-9]{1,5}\.[0-9]{1,5}\.[0-9]{1,5}\z"))throw new InvalidDataException();
     var next=new Version(r.tag_name.Substring(1)+".0");
     if(next<=current){if(manual)Note("최신 버전입니다.");return;}
     var a=Array.Find(r.assets,x=>x.name=="AE2Discord.exe");
-    if(a==null||a.size<1024||a.size>5242880||string.IsNullOrEmpty(a.digest))throw new InvalidDataException();
+    if(!TrustedRelease(r,a)||!await CheckSource(net,r.target_commitish,r.tag_name)){
+     if(!closing)Note("업데이트 보류 • 게시자, 커밋 서명 또는 빌드 검증 실패. 기존 버전을 유지합니다.");return;
+    }
     var bytes=await Download(net,new Uri("https://github.com/yourhe5/GTNH-AE2-Discord/releases/download/"+r.tag_name+"/AE2Discord.exe"));
     if(bytes.Length!=a.size||!Verified(bytes,a.digest))throw new InvalidDataException();
     while(busy&&!closing)await Task.Delay(250);
@@ -1392,7 +1434,9 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
     try{Install(bytes,a.digest,next);}
     finally{if(!ready&&watching&&!closing)timer.Start();}
    }
-  }catch(Exception e){if(!closing)Note("업데이트 보류 • "+e.GetType().Name+" • 실행 경로와 권한을 확인하세요.");}
+  }catch(FileNotFoundException){if(!closing)Note("업데이트 보류 • 실행 파일이 없거나 이동됐어요. 이동했다면 트레이에서 종료 후 새 위치에서 다시 실행하세요.");}
+  catch(InvalidDataException){if(!closing)Note("업데이트 보류 • 파일 검증 실패. 기존 버전을 유지합니다.");}
+  catch(Exception e){if(!closing)Note("업데이트 보류 • "+e.GetType().Name+" • 실행 경로와 권한을 확인하세요.");}
   finally{checking=false;}
  }
  // Discord commands run on the WinForms synchronization context, like the log reader.
@@ -1401,14 +1445,31 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
   public int cpus;
   public string[] jobs;
   public DateTime utc;
+  public static Snapshot Read(string path,DateTime utc){
+   if((File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0)throw new InvalidDataException();
+   using(var f=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read|FileShare.Delete)){
+    if(f.Length>65536)throw new InvalidDataException();
+    var lines=new List<string>();
+    using(var reader=new StreamReader(f,new UTF8Encoding(false,true),false)){
+     string line;
+     while((line=reader.ReadLine())!=null){
+      if(lines.Count>=2056||line.Length>200)throw new InvalidDataException();
+      lines.Add(line);
+     }
+    }
+    return Parse(lines.ToArray(),utc);
+   }
+  }
   public static Snapshot Parse(string[] lines,DateTime utc){
    if(lines.Length<8||lines[0]!="GTNH2"||lines[lines.Length-1]!="END")throw new InvalidDataException();
+   if(!Regex.IsMatch(lines[1],@"\A(?:-1|[0-9]{1,4})\z"))throw new InvalidDataException();
+   for(int i=2;i<7;i++)if(!Regex.IsMatch(lines[i],@"\A(?:-|[0-9]{1,22})\z"))throw new InvalidDataException();
    var p=new Snapshot{utc=utc,cpus=int.Parse(lines[1])};
    if(p.cpus< -1||p.cpus>2048||lines.Length-8>Math.Max(0,p.cpus))throw new InvalidDataException();
    p.jobs=new string[lines.Length-8];
    for(int i=0;i<p.jobs.Length;i++){
     var t=lines[i+7];
-    if(!Regex.IsMatch(t,@"^CPU [0-9]{1,4}  .{1,180}$"))throw new InvalidDataException();
+    if(!Regex.IsMatch(t,@"\ACPU [0-9]{1,4}  .{1,180}\z")||Regex.IsMatch(t,@"[\p{Cc}\p{Cf}]|://|/api/webhooks/",RegexOptions.IgnoreCase))throw new InvalidDataException();
     p.jobs[i]=Clean(t).Replace("No Crafting Monitor","제작 모니터 없음").Replace("Item unavailable","품목 정보 없음").Replace("  left ","  잔여 ");
    }
    return p;
@@ -1452,7 +1513,7 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
      if(d.ShowDialog()!=DialogResult.OK)return;
      var f=new FileInfo(d.FileName);
      if(f.Length>65536)throw new InvalidDataException();
-     Snapshot.Parse(File.ReadAllLines(d.FileName),f.LastWriteTimeUtc);
+     Snapshot.Read(d.FileName,f.LastWriteTimeUtc);
      SetOC(d.FileName,true);Note("OC 연결 · 갱신 확인 중");
     }
    }catch{Note("OC 파일을 읽을 수 없습니다. gtnh-status.txt를 확인하세요.");}
@@ -1475,7 +1536,7 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
    var f=new FileInfo(ocPath);
    if(!f.Exists||f.Length>65536)throw new InvalidDataException();
    if(f.LastWriteTimeUtc!=seenOC){
-    var snap=Snapshot.Parse(File.ReadAllLines(ocPath),f.LastWriteTimeUtc);
+    var snap=Snapshot.Read(ocPath,f.LastWriteTimeUtc);
     if(firstOC==DateTime.MinValue)firstOC=snap.utc;
     if(snap.utc>firstOC&&(snap.utc-seenOC).TotalSeconds<=45)liveOC=true;
     else liveOC=false;
@@ -1704,7 +1765,7 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
  }
  async void RunBot(BotConfig b,Cancel stop){
   using(var net=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false}){Timeout=TimeSpan.FromSeconds(8)}){
-   net.DefaultRequestHeaders.UserAgent.ParseAdd("DiscordBot (https://github.com/yourhe5/GTNH-AE2-Discord, 2.1)");
+   net.DefaultRequestHeaders.UserAgent.ParseAdd("DiscordBot (https://github.com/yourhe5/GTNH-AE2-Discord, 2.3)");
    bool registered=false;
    int retry=10;
    while(!stop.IsCancellationRequested){
@@ -1718,7 +1779,7 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
       int interval=int.Parse(Str(Sub(hello,"d"),"heartbeat_interval"));
       if(Str(hello,"op")!="10"||interval<1000||interval>120000)throw new InvalidDataException();
       await Packet(ws,2,new{token=b.token,intents=0,properties=new{os="windows",browser="GTNH",device="GTNH"}},ct);
-      object seq=null;bool ack=true;
+      object seq=null;bool ack=true;string applicationId=null;
       Task due=Task.Delay(new Random().Next(interval),ct);
       var read=ReceivePacket(ws,ct);
       while(true){
@@ -1736,9 +1797,11 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
         seq=packet["s"];var d=Sub(packet,"d");
         if(Str(packet,"t")=="READY"){
          life.CancelAfter(-1);
-         if(!registered){await Register(net,b,Str(Sub(d,"application"),"id"),ct);registered=true;}
+         applicationId=Str(Sub(d,"application"),"id");
+         if(!Snow(applicationId))throw new InvalidDataException();
+         if(!registered){await Register(net,b,applicationId,ct);registered=true;}
          ct.ThrowIfCancellationRequested();retry=10;commands.Text="디스코드 명령어 · 연결됨";
-        }else if(Str(packet,"t")=="INTERACTION_CREATE")await Reply(net,d,ct);
+        }else if(Str(packet,"t")=="INTERACTION_CREATE"&&applicationId!=null&&Str(d,"application_id")==applicationId&&ReferenceEquals(bot,b)&&!ct.IsCancellationRequested)await Reply(net,d,ct);
        }
        read=ReceivePacket(ws,ct);
       }
@@ -1762,7 +1825,7 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
    var data=Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(cfg),null,DataProtectionScope.CurrentUser)).Split('\n');
    if(data.Length>=2&&ValidHook(data[1])){activePath=data[0];activeHook=data[1];if(data.Length==3&&Regex.IsMatch(data[2],"^[01]{5}$"))flags=data[2];}
   }}catch{Note("저장된 설정을 읽지 못했습니다. 다시 입력하세요.");}
-  client.DefaultRequestHeaders.UserAgent.ParseAdd("GTNH-AE2-Discord/2.1");
+  client.DefaultRequestHeaders.UserAgent.ParseAdd("GTNH-AE2-Discord/2.3");
   Icon=new Icon(logoStream,32,32);tray.Icon=Icon;tray.Text="GTNH 제작 알림 • 대기";
   var menu=new ContextMenuStrip();
   menu.Items.Add("제작 알림 열기",null,(s,e)=>OpenSettings());
@@ -1907,6 +1970,37 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
 #if UPDATE_TEST
  bool simulatedFailure;
  // CI only. No external connections or real settings.
+ static void SecurityTests(string dir){
+  var sha=new string('a',40);
+  var botId=new RepoOwner{id=ActionsBot};
+  var rel=new Release{author=botId,target_commitish=sha};
+  var asset=new Asset{uploader=botId,name="AE2Discord.exe",state="uploaded",size=4096,digest="sha256:"+new string('0',64)};
+  if(!TrustedRelease(rel,asset))throw new Exception("Release fixture");
+  asset.uploader=new RepoOwner{id=1};
+  if(TrustedRelease(rel,asset))throw new Exception("Wrong uploader");
+  asset.uploader=botId;rel.target_commitish="main";
+  if(TrustedRelease(rel,asset))throw new Exception("Unpinned release");
+  var json=new JavaScriptSerializer();
+  var commit=json.Deserialize<Dict>(json.Serialize(new{sha=sha,author=new{id=371410982},commit=new{verification=new{verified=true,reason="valid"}}}));
+  var run=json.Deserialize<Dict>(json.Serialize(new{workflow_id=461300812,head_sha=sha,head_branch="main",@event="push",conclusion="success",actor=new{id=371410982},head_repository=new{id=1504296387}}));
+  if(!SignedSource(commit,sha)||!FromMain(run,sha))throw new Exception("Source fixture");
+  Sub(Sub(commit,"commit"),"verification")["verified"]=false;run["head_branch"]="other";
+  if(SignedSource(commit,sha)||FromMain(run,sha))throw new Exception("Untrusted source");
+  if(AllowedAsset(new Uri("https://user@github.com/"))||AllowedAsset(new Uri("https://github.com:444/"))||
+     ValidHook("https://discord.com/api/webhooks/123/test\n")||
+     Craft.Parse("[CHAT] Crafting of 2 * https://example.invalid finished in 1s.")!=null||
+     Craft.Parse("[CHAT] Crafting of 2 * abc\u202Edef finished in 1s.")!=null)throw new Exception("Input filtering");
+  string file=Path.Combine(dir,"invalid-oc.txt");
+  File.WriteAllBytes(file,new byte[65537]);
+  try{Snapshot.Read(file,DateTime.UtcNow);throw new Exception("OC size");}catch(InvalidDataException){}finally{File.Delete(file);}
+  try{Snapshot.Parse(new[]{"GTNH2","1","-","-","-","-","-","CPU 1  https://example.invalid","END"},DateTime.UtcNow);throw new Exception("OC link");}catch(InvalidDataException){}
+  var data=new byte[]{1,2,3};
+  string digest;
+  using(var h=SHA256.Create())digest="sha256:"+BitConverter.ToString(h.ComputeHash(data)).Replace("-","");
+  if(!Verified(data,digest))throw new Exception("Valid hash");
+  data[0]=0;
+  if(Verified(data,digest))throw new Exception("Changed file");
+ }
  async void TestUpgrade(bool child){
   try{
    updates.Stop();automatic=false;
@@ -1917,6 +2011,7 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
        Craft.Parse("[CHAT] <player> [CHAT] Crafting of 24 * Spam finished in 1s.")!=null ||
        ValidHook("https://discord.com.example.org/api/webhooks/123/test")||
        AllowedAsset(new Uri("http://github.com/"))||AllowedAsset(new Uri("https://github.com.example.org/")))throw new Exception("Filters");
+    SecurityTests(dir);
     UpdateShortcut(exePath);
     File.WriteAllText(logPath,"history\n");
     start.PerformClick();
@@ -1934,6 +2029,8 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
     var serializer=new JavaScriptSerializer();
     var config=new BotConfig{token=new string('a',60),owner="123456789012345678",server="234567890123456789"};
     var interaction=serializer.Deserialize<Dict>(serializer.Serialize(new{guild_id=config.server,member=new{user=new{id=config.owner}},data=new{name="기록"}}));
+    var stranger=serializer.Deserialize<Dict>(serializer.Serialize(new{guild_id=config.server,member=new{user=new{id="923456789012345678"}},data=new{name="제작"}}));
+    if(Authorized(config,stranger)||Authorized(config,new Dict())||Authorized(config,null))throw new Exception("Reject non-owner");
     if(!Authorized(config,interaction)||!serializer.Serialize(Answer(interaction)).Contains("권한"))throw new Exception("Command authorization");
     bot=config;
     var add=serializer.Deserialize<Dict>(serializer.Serialize(new{guild_id=config.server,member=new{user=new{id=config.owner}},data=new{name="제작",options=new object[]{new{name="품목",value="Circuit"},new{name="수량",value=64}}}}));
