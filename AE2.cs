@@ -15,7 +15,7 @@ using System.Web.Script.Serialization;
 using System.Collections.Generic;
 
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
-[assembly: System.Reflection.AssemblyVersion("2.1.0.0")]
+[assembly: System.Reflection.AssemblyVersion("2.2.0.0")]
 [assembly: System.Reflection.AssemblyTitle("GTNH 제작 알림")]
 [assembly: System.Reflection.AssemblyProduct("GTNH 제작 알림")]
 [assembly: System.Reflection.AssemblyDescription("GTNH AE2 자동 제작 완료 알림")]
@@ -805,8 +805,8 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
    fields.Add(Field("제작 수량",x.count));fields.Add(Field("소요 시간",x.elapsed));
    if(author.Length>256)fields.Add(Field("전체 이름",author));
   }else if(x.details.Length>0)fields.Add(Field(x.kind==1?"위치":"상태",x.details));
-  int[] colors={0x50c897,0xf05f61,0xf39b52,0x8099dd,0xe25676,0xed7852,0x50c897};
-  string[] labels={"AE2 제작 완료","Power Fail","서버 연결","게임 종료","비정상 종료","LSC 전력","서버 로그"};
+  int[] colors={0x50c897,0xf05f61,0xf39b52,0x8099dd,0xe25676,0x50c897};
+  string[] labels={"AE2 제작 완료","Power Fail","서버 연결","게임 종료","비정상 종료","서버 로그"};
   object by=image?(object)new{name=Limited(author),icon_url="attachment://item.png"}:new{name=Limited(author)};
   var embed=new{author=by,color=colors[x.kind],fields=fields.ToArray(),footer=new{text=(x.testOnly?"테스트 · ":"")+labels[x.kind]+"  ·  "+x.time.ToString("HH:mm:ss")}};
   return new JavaScriptSerializer().Serialize(new{username="GTNH • AE2",avatar_url=AvatarUrl,embeds=new[]{embed},allowed_mentions=new{parse=new string[0]}});
@@ -1275,7 +1275,7 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
   finished.Clear();
   string detail=string.Join("\n",shown.ToArray())+(n>7?"\n외 "+(n-7)+"건":"");
   var entry=AddEntry("AE2 서버 제작 완료 · "+n+"건","server",detail);
-  entry.kind=6;return entry;
+  entry.kind=5;return entry;
  }
  void MonitorLog(){
   if(serverPath!=""){finished.Clear();if(File.Exists(serverPath))serverReader.Begin(serverPath);}
@@ -1398,20 +1398,13 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
  // Discord commands run on the WinForms synchronization context, like the log reader.
  // Local, read-only OpenOS telemetry. Never execute commands from the world folder.
  sealed class Snapshot {
-  public decimal stored,cap,input=-1,output=-1;
   public int cpus;
   public string[] jobs;
   public DateTime utc;
-  public decimal Percent{get{return cap>0?100m*stored/cap:0;}}
-  static decimal Number(string s){
-   if(s=="-")return -1;
-   if(!Regex.IsMatch(s,@"\A[0-9]{1,22}\z"))throw new InvalidDataException();
-   return decimal.Parse(s,System.Globalization.CultureInfo.InvariantCulture);
-  }
   public static Snapshot Parse(string[] lines,DateTime utc){
    if(lines.Length<8||lines[0]!="GTNH2"||lines[lines.Length-1]!="END")throw new InvalidDataException();
-   var p=new Snapshot{utc=utc,cpus=int.Parse(lines[1]),stored=Number(lines[2]),cap=Number(lines[3]),input=Number(lines[4]),output=Number(lines[5])};
-   if(p.cpus< -1||p.cpus>2048||p.stored>p.cap||(p.cap>0&&p.stored<0)||lines.Length-8>Math.Max(0,p.cpus))throw new InvalidDataException();
+   var p=new Snapshot{utc=utc,cpus=int.Parse(lines[1])};
+   if(p.cpus< -1||p.cpus>2048||lines.Length-8>Math.Max(0,p.cpus))throw new InvalidDataException();
    p.jobs=new string[lines.Length-8];
    for(int i=0;i<p.jobs.Length;i++){
     var t=lines[i+7];
@@ -1419,12 +1412,6 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
     p.jobs[i]=Clean(t).Replace("No Crafting Monitor","제작 모니터 없음").Replace("Item unavailable","품목 정보 없음").Replace("  left ","  잔여 ");
    }
    return p;
-  }
-  public string Power(){
-   if(cap<=0)return "LSC 연결을 확인하세요.";
-   string s=Percent.ToString("0.00")+"%  ·  "+stored.ToString("N0")+" / "+cap.ToString("N0")+" EU";
-   if(input>=0&&output>=0)s+="\n5분 평균  ·  입력 "+input.ToString("N0")+"  /  출력 "+output.ToString("N0")+" EU/t\n입출력 차이  "+(input-output).ToString("+#,0;-#,0;0")+" EU/t";
-   return s;
   }
   public string Crafts(){
    if(cpus<0)return "ME Interface 연결을 확인하세요.";
@@ -1437,32 +1424,27 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
   }
  }
  Snapshot lastOC;
- int warningLevel;
  string ocPath="";
  DateTime firstOC,seenOC;
  bool liveOC;
  readonly ToolStripMenuItem ocMenu=new ToolStripMenuItem("OC 연결");
  readonly ToolStripMenuItem ocPick=new ToolStripMenuItem("gtnh-status.txt 선택…");
- readonly ToolStripMenuItem ocWarn=new ToolStripMenuItem("LSC 10% · 5% 경고");
  readonly ToolStripMenuItem ocOff=new ToolStripMenuItem("연결 해제");
  string OCFile{get{return Path.Combine(Path.GetDirectoryName(cfg),"oc.dat");}}
- static int Level(decimal pct,int previous){
-  return pct>=30?0:Math.Max(previous,pct<=5?2:pct<=10?1:0);
- }
- void SetOC(string file,bool warn,bool write){
+ void SetOC(string file,bool write){
   if(file!=""&&(!Path.IsPathRooted(file)||file.StartsWith(@"\\")||!string.Equals(Path.GetFileName(file),"gtnh-status.txt",StringComparison.OrdinalIgnoreCase)))throw new InvalidDataException();
   if(write){
    Directory.CreateDirectory(Path.GetDirectoryName(cfg));
    if(file=="")File.Delete(OCFile);
-   else File.WriteAllBytes(OCFile,ProtectedData.Protect(Encoding.UTF8.GetBytes((warn?"1":"0")+file),null,DataProtectionScope.CurrentUser));
+   else File.WriteAllBytes(OCFile,ProtectedData.Protect(Encoding.UTF8.GetBytes("0"+file),null,DataProtectionScope.CurrentUser));
   }
-  if(ocPath!=file){lastOC=null;seenOC=firstOC=DateTime.MinValue;liveOC=false;warningLevel=0;}
-  ocPath=file;ocOff.Enabled=ocWarn.Enabled=file!="";ocWarn.Checked=warn;
+  if(ocPath!=file){lastOC=null;seenOC=firstOC=DateTime.MinValue;liveOC=false;}
+  ocPath=file;ocOff.Enabled=file!="";
   ocMenu.Text=file==""?"OC 연결 · 꺼짐":"OC 연결 · 확인 중";
  }
  void InitOC(ContextMenuStrip menu){
-  ocMenu.DropDownItems.AddRange(new ToolStripItem[]{ocPick,ocWarn,ocOff});menu.Items.Add(ocMenu);
-  SetOC("",false,false);
+  ocMenu.DropDownItems.AddRange(new ToolStripItem[]{ocPick,ocOff});menu.Items.Add(ocMenu);
+  SetOC("",false);
   ocPick.Click+=(s,e)=>{
    selecting=true;
    try{
@@ -1471,25 +1453,24 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
      var f=new FileInfo(d.FileName);
      if(f.Length>65536)throw new InvalidDataException();
      Snapshot.Parse(File.ReadAllLines(d.FileName),f.LastWriteTimeUtc);
-     SetOC(d.FileName,true,true);Note("OC 연결 · 갱신 확인 중. LSC 10%, 5% 경고 켜짐");
+     SetOC(d.FileName,true);Note("OC 연결 · 갱신 확인 중");
     }
    }catch{Note("OC 파일을 읽을 수 없습니다. gtnh-status.txt를 확인하세요.");}
    finally{selecting=false;}
   };
-  ocWarn.Click+=(s,e)=>{try{SetOC(ocPath,!ocWarn.Checked,true);warningLevel=0;}catch{Note("OC 설정 저장 실패");}};
-  ocOff.Click+=(s,e)=>{try{SetOC("",false,true);}catch{Note("OC 설정 삭제 실패");}};
+  ocOff.Click+=(s,e)=>{try{SetOC("",true);}catch{Note("OC 설정 삭제 실패");}};
 #if !UPDATE_TEST
   try{
    if(File.Exists(OCFile)){
     string v=Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(OCFile),null,DataProtectionScope.CurrentUser));
-    SetOC(v.Substring(1),v[0]=='1',false);
+    SetOC(v.Substring(1),false);
    }
   }catch{Note("OC 상태 파일을 다시 선택하세요.");}
 #endif
  }
  bool RecentOC{get{return lastOC!=null&&liveOC&&lastOC.utc<=DateTime.UtcNow.AddSeconds(2)&&lastOC.utc>DateTime.UtcNow.AddSeconds(-45);}}
- Entry PollOC(){
-  if(ocPath=="")return null;
+ void PollOC(){
+  if(ocPath=="")return;
   try{
    var f=new FileInfo(ocPath);
    if(!f.Exists||f.Length>65536)throw new InvalidDataException();
@@ -1501,23 +1482,15 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
     lastOC=snap;seenOC=snap.utc;
    }
    ocMenu.Text=RecentOC?"OC 연결 · 정상":"OC 연결 · 갱신 대기";
-   if(!RecentOC||!ocWarn.Checked||lastOC.cap<=0||!Configured)return null;
-   int next=Level(lastOC.Percent,warningLevel);
-   if(next==warningLevel)return null;
-   warningLevel=next;
-   if(next==0)return null;
-   string title=next==1?"LSC · 10% 이하 경고":"LSC · 5% 이하 긴급";
-   var x=AddEntry(title,"LSC",lastOC.Power());x.kind=5;return x;
-  }catch{lastOC=null;liveOC=false;seenOC=DateTime.MinValue;ocMenu.Text="OC 연결 · 파일 대기";return null;}
+  }catch{lastOC=null;liveOC=false;seenOC=DateTime.MinValue;ocMenu.Text="OC 연결 · 파일 대기";}
  }
- object OCAnswer(string cmd){
-  bool both=cmd=="상태",power=cmd=="전력";
-  string title=both?"GTNH · 기지 현황":power?"LSC · 전력":"AE2 · 제작 현황";
+ object OCAnswer(){
+  string title="AE2 · 제작 현황";
   string detail=ocPath==""?"트레이 → OC 연결에서 gtnh-status.txt를 선택하세요.":!watching?"감시를 시작하세요.":!RecentOC?"새 데이터 대기 중 · OC 프로그램과 서버의 bufferChanges 설정을 확인하세요.":"";
-  if(detail=="")detail=both?lastOC.Power()+"\n\n"+lastOC.Crafts():power?lastOC.Power():lastOC.Crafts();
+  if(detail=="")detail=lastOC.Crafts();
   string foot=lastOC==null?"OpenComputers":"파일 갱신 "+lastOC.utc.ToLocalTime().ToString("MM/dd HH:mm:ss");
-  if(!power)foot+=" · %는 첫 감지 수량 기준 추정치";
-  return new{flags=64,embeds=new[]{new{title=title,description=detail,color=power?0x50c897:0x6688ed,footer=new{text=foot}}},allowed_mentions=new{parse=new string[0]}};
+  foot+=" · %는 첫 감지 수량 기준 추정치";
+  return new{flags=64,embeds=new[]{new{title=title,description=detail,color=0x6688ed,footer=new{text=foot}}},allowed_mentions=new{parse=new string[0]}};
  }
  public class Job { public string name,count; public DateTime time; }
  public class BotConfig {
@@ -1624,7 +1597,7 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
   var sb=new StringBuilder();int count=0;
   for(int i=entries.Count-1;i>=0&&count<10;i--){
    var x=entries[i];
-   if(x.source==activePath&&!powerOnly&&x.kind==6){
+   if(x.source==activePath&&!powerOnly&&x.kind==5){
     sb.AppendLine("**"+x.time.ToString("MM/dd HH:mm:ss")+"**  "+x.body+" · "+Clean(x.details));count++;continue;
    }
    if(x.source!=activePath||x.testOnly||(powerOnly?x.kind!=1:x.item==null))continue;
@@ -1644,7 +1617,7 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
   if(data!=null&&data.TryGetValue("options",out raw)&&raw is System.Collections.IEnumerable)
    foreach(var o in (System.Collections.IEnumerable)raw)opts[Str(o as Dict,"name")]=Str(o as Dict,"value");
   bool power=cmd=="파워페일",jobs=cmd=="제작";
-  if(cmd=="상태"||cmd=="전력"||(jobs&&opts.Count==0&&ocPath!=""))return OCAnswer(cmd);
+  if(cmd=="상태"||(jobs&&opts.Count==0&&ocPath!=""))return OCAnswer();
   if(!power&&!jobs&&cmd!="기록")return new{flags=64,content="지원하지 않는 명령어예요."};
   string detail=jobs?Jobs(opts):History(power);
   string status=!watching?"감시 중지":waiting?"로그 연결 대기":"감시 중";
@@ -1655,8 +1628,7 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
  static StringContent JsonBody(object data){return new StringContent(new JavaScriptSerializer().Serialize(data),Encoding.UTF8,"application/json");}
  static object[] Definitions(){
   return new object[]{
-   new{name="전력",description="LSC 충전율 및 5분 평균 입출력 조회"},
-   new{name="상태",description="LSC와 AE2 제작 현황 조회"},
+   new{name="상태",description="AE2 제작 CPU 및 진행 상황 조회"},
    new{name="제작",description="OC 제작 현황 또는 등록 목록 조회 · 품목과 수량으로 추가하거나 번호로 삭제",options=new object[]{
     new{type=3,name="품목",description="Follow 완료 메시지와 같은 영문 이름",max_length=80},
     new{type=4,name="수량",description="제작 수량",min_value=1,max_value=int.MaxValue},
@@ -1668,8 +1640,29 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
  class BotError:Exception{public BotError(string s):base(s){}}
  static async Task Register(HttpClient net,BotConfig b,string app,Cancel ct){
   if(!Snow(app))throw new InvalidDataException();
+  string endpoint=Api+"applications/"+app+"/guilds/"+b.server+"/commands";
+  // Only retire this app's previous guild command. Leave unrelated commands intact.
+  using(var get=new HttpRequestMessage(HttpMethod.Get,endpoint)){
+   get.Headers.Authorization=new System.Net.Http.Headers.AuthenticationHeaderValue("Bot",b.token);
+   using(var result=await net.SendAsync(get,ct)){
+    if(result.IsSuccessStatusCode){
+     var commands=new JavaScriptSerializer().Deserialize<List<Dict>>(await result.Content.ReadAsStringAsync());
+     foreach(var command in commands){
+      string id=Str(command,"id");
+      if(Str(command,"name")!="전력"||Str(command,"type")!="1"||!Snow(id)||
+         Str(command,"description")!="LSC 충전율 및 5분 평균 입출력 조회")continue;
+      using(var remove=new HttpRequestMessage(HttpMethod.Delete,endpoint+"/"+id)){
+       remove.Headers.Authorization=get.Headers.Authorization;
+       using(var deleted=await net.SendAsync(remove,ct)){
+        if(deleted.StatusCode!=System.Net.HttpStatusCode.NotFound)deleted.EnsureSuccessStatusCode();
+       }
+      }
+     }
+    }
+   }
+  }
   foreach(object def in Definitions()){
-   using(var req=new HttpRequestMessage(HttpMethod.Post,Api+"applications/"+app+"/guilds/"+b.server+"/commands")){
+   using(var req=new HttpRequestMessage(HttpMethod.Post,endpoint)){
     req.Headers.Authorization=new System.Net.Http.Headers.AuthenticationHeaderValue("Bot",b.token);
     req.Content=JsonBody(def);
     using(var res=await net.SendAsync(req,ct)){
@@ -1832,8 +1825,7 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
   timer.Tick+=async(s,e)=>{
    if(busy)return;
    try{
-    var alarm=PollOC();
-    if(alarm!=null){Lock(true);await Deliver(alarm);if(closing)return;}
+    PollOC();
     var serverEntry=ServerPoll();
     if(serverEntry!=null){Lock(true);await Deliver(serverEntry);if(closing)return;}
     var messages=craft.Read(activePath);
@@ -1951,28 +1943,26 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
     if(bot.jobs.Count!=0)throw new Exception("Complete job");
     File.Delete(BotFile);bot=new BotConfig();
     interaction["guild_id"]="123";
-    if(Authorized(config,interaction)||Definitions().Length!=5)throw new Exception("Command scope");
+    if(Authorized(config,interaction)||Definitions().Length!=4)throw new Exception("Command scope");
     DateTime now=DateTime.UtcNow;
     if(Craft.ServerDone("[23:21:10] [Server thread/INFO] [AE2:S]: Completed job for 100xitem.Test@24.")!="item.Test #24"||
        Craft.ServerDone("[23:21:10] [Server thread/INFO]: Completed job for 4xitem.Test@1.")!="item.Test #1"||
        Craft.ServerDone("[23:21:10] [Server thread/INFO]: <player> Completed job for 4xitem.Test@1.")!=null||
        Craft.ServerDone("[23:21:10] [Server thread/INFO]: Completed job for <private>.")!="AE2 작업")throw new Exception("Server filters");
     var sampleOC=Snapshot.Parse(new[]{"GTNH2","12","1655876105372","1857600000000","4026551","27826408","750","CPU 3  Motor  ~37/100 (37%)","CPU 8  No Crafting Monitor","CPU 11  Plate  left 52","END"},now);
-    if(!sampleOC.Crafts().Contains("3 / 12")||!sampleOC.Crafts().Contains("37%")||sampleOC.Percent<89||sampleOC.Percent>90||!sampleOC.Power().Contains("EU/t"))throw new Exception("OC parse");
-    if(Level(20,0)!=0||Level(10,0)!=1||Level(5,1)!=2||Level(22,2)!=2||Level(30,2)!=0)throw new Exception("OC alert");
+    if(!sampleOC.Crafts().Contains("3 / 12")||!sampleOC.Crafts().Contains("37%"))throw new Exception("OC parse");
     lastOC=sampleOC;liveOC=true;ocPath="demo";
-    if(!serializer.Serialize(OCAnswer("상태")).Contains("Motor"))throw new Exception("OC status");
+    string statusJson=serializer.Serialize(OCAnswer());
+    if(!statusJson.Contains("Motor")||statusJson.Contains("EU")||statusJson.Contains("LSC"))throw new Exception("OC status");
     sampleOC.utc=now.AddMinutes(-2);
-    if(serializer.Serialize(OCAnswer("제작")).Contains("Motor"))throw new Exception("OC stale");
+    if(serializer.Serialize(OCAnswer()).Contains("Motor"))throw new Exception("OC stale");
     lastOC=null;liveOC=false;ocPath="";
     string fakeOC=Path.Combine(dir,"gtnh-status.txt");
-    File.WriteAllLines(fakeOC,new[]{"GTNH2","0","30","100","0","0","0","END"});
-    SetOC(fakeOC,true,false);warningLevel=2;firstOC=seenOC=File.GetLastWriteTimeUtc(fakeOC).AddSeconds(-10);
-    if(PollOC()!=null||warningLevel!=0)throw new Exception("Silent reset");
-    File.WriteAllLines(fakeOC,new[]{"GTNH2","0","20","100","0","0","0","END"});
-    firstOC=seenOC=File.GetLastWriteTimeUtc(fakeOC).AddSeconds(-10);
-    if(PollOC()!=null||warningLevel!=0)throw new Exception("Silent caution");
-    SetOC("",false,false);File.Delete(fakeOC);
+    File.WriteAllLines(fakeOC,new[]{"GTNH2","1","-","-","-","-","-","CPU 1  Motor  left 12","END"});
+    SetOC(fakeOC,false);firstOC=seenOC=File.GetLastWriteTimeUtc(fakeOC).AddSeconds(-10);
+    PollOC();
+    if(!RecentOC||!lastOC.Crafts().Contains("Motor"))throw new Exception("AE2 only");
+    SetOC("",false);File.Delete(fakeOC);
     string fakeServer=Path.Combine(dir,"fml-server-latest.log");
     string completedLine="[23:21:10] [Server thread/INFO] [AE2:S]: Completed job for 100xitem.Test@24."+Environment.NewLine;
     File.WriteAllText(fakeServer,completedLine);

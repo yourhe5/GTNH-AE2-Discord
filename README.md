@@ -62,11 +62,11 @@ AE2 Follow 채팅은 완료 시점에 들어오므로 제작 시작, 취소, 실
 
 ## 2.0 로컬 서버 OC 연동
 
-1. ME Interface와 LSC 컨트롤러에 각각 Adapter를 붙여 같은 OC 컴퓨터에 연결합니다. 각 제작 CPU에 Crafting Monitor가 있어야 최종 품목과 잔여량을 읽을 수 있습니다. 기존 웹후크와 봇 설정은 유지합니다.
+1. ME Interface에 Adapter를 붙여 OC 컴퓨터에 연결합니다. 각 제작 CPU에 Crafting Monitor가 있어야 최종 품목과 잔여량을 읽을 수 있습니다. 기존 웹후크와 봇 설정은 유지합니다.
 2. OpenOS에서 Lua 콘솔은 Ctrl+D로 빠져나옵니다. 아래 명령을 한 줄씩 실행하세요. 다운로드할 때만 Internet Card가 필요합니다. 이름이 같은 파일이 이미 있으면 내용을 확인하고 다른 이름으로 받으세요.
 
 ```sh
-wget https://raw.githubusercontent.com/yourhe5/GTNH-AE2-Discord/v2.1.0/gtnh.lua /gtnh.lua
+wget https://raw.githubusercontent.com/yourhe5/GTNH-AE2-Discord/v2.2.0/gtnh.lua /gtnh.lua
 /gtnh.lua
 ```
 
@@ -74,12 +74,11 @@ wget https://raw.githubusercontent.com/yourhe5/GTNH-AE2-Discord/v2.1.0/gtnh.lua 
 
 3. Windows에서 서버 월드 폴더 → opencomputers → 부팅 하드디스크 UUID 폴더 → gtnh-status.txt를 찾습니다. 주소는 OpenOS의 lua에서 `print(require("computer").getBootAddress())`로 확인할 수 있습니다. 서버와 앱은 같은 PC에서 실행합니다.
 4. 상태 파일이 월드 저장 때만 갱신되면 서버를 정상 종료하고 월드와 설정을 백업한 뒤 서버 config/opencomputers/settings.conf에서 filesystem의 bufferChanges를 false로 설정합니다. 모든 OC 디스크에 적용되며 비정상 종료 시 월드와 디스크 상태가 어긋날 수 있습니다. 서버 재시작 후 OC 프로그램을 다시 확인하세요. 파일이 이미 10초마다 갱신되면 설정 변경은 필요 없습니다.
-5. 트레이 우클릭 → OC 연결 → gtnh-status.txt 선택. 앱 감시를 켜고 파일이 두 번 갱신될 때까지 기다리세요. 45초 이상 갱신되지 않으면 실시간 조회와 경고를 보류합니다. LSC가 여러 개 연결되어 있으면 전력 표시를 보류합니다.
+5. 트레이 우클릭 → OC 연결 → gtnh-status.txt 선택. 앱 감시를 켜고 파일이 두 번 갱신될 때까지 기다리세요. 45초 이상 갱신되지 않으면 실시간 조회를 보류합니다.
 
-- /전력은 LSC 잔량과 5분 평균 입력·출력 및 그 차이를 표시합니다. 자연 손실은 차이에 포함되지 않습니다.
-- /제작은 OC 연결 시 활성 CPU 및 최종 품목을 표시합니다. /상태는 전력과 제작을 함께 표시합니다. 수동 목록으로 돌아가려면 OC 연결을 해제하세요.
+- /제작은 OC 연결 시 활성 CPU 및 최종 품목을 표시합니다. /상태에서도 OC 제작 현황을 확인할 수 있습니다. 수동 목록으로 돌아가려면 OC 연결을 해제하세요.
 - CPU 대기 상태를 본 뒤 시작된 작업은 첫 관측 잔여량을 분모로 최종 산출 수량의 진행률을 추정합니다. 중간재와 소요 시간은 반영하지 않습니다. 시작 직후 일부가 완성되거나 묶음 생산, 같은 작업 연속 실행, CPU 순서 변경 시 실제 주문과 다를 수 있습니다. 이미 진행 중인 작업은 잔여량만 표시합니다.
-- 10%와 5% 이하로 내려가면 해당 단계만 기존 웹후크에 보냅니다. 20% 주의와 회복 알림은 없습니다. 30% 이상으로 회복하면 조용히 초기화됩니다. 앱 재시작 시 단계가 초기화됩니다. 트레이 OC 메뉴에서 경고를 끌 수 있습니다. 기존 Power Fail 알림은 별개입니다.
+- 2.2부터 LSC 표시와 잔량 알림을 제거했습니다. 기계 Power Fail 알림은 유지합니다. 기존 상태 파일도 지원합니다. 게임 화면까지 바꾸려면 Ctrl+C로 기존 프로그램을 종료하고 직접 수정한 부분을 백업한 뒤 위 명령에서 wget 대신 wget -f로 덮어쓰고 다시 실행하세요.
 
 
 ## 2.1 로컬 서버 제작 완료 알림
