@@ -15,7 +15,7 @@ using System.Web.Script.Serialization;
 using System.Collections.Generic;
 
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
-[assembly: System.Reflection.AssemblyVersion("2.4.1.0")]
+[assembly: System.Reflection.AssemblyVersion("2.4.2.0")]
 [assembly: System.Reflection.AssemblyTitle("GTNH 제작 알림")]
 [assembly: System.Reflection.AssemblyProduct("GTNH 제작 알림")]
 [assembly: System.Reflection.AssemblyDescription("GTNH AE2 자동 제작 완료 알림")]
@@ -1042,13 +1042,1468 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
   Render();return x;
  }
  void Note(string text){if(!closing)AddEntry(text);}
+ // AE2 chat only supplies the display name and amount. Keep numeric job keys unchanged.
+ // GTNH Recipe Browser 2.9.2, f: records, distinct English names without formatting.
+ static readonly System.Collections.Generic.HashSet<string> fluidNames =
+  new System.Collections.Generic.HashSet<string>(@"1,1-Dimethylhydrazine
+1,2-Dimethylbenzene
+1,3-Dimethylbenzene
+1,4-Butanediol
+1,4-Dimethylbenzene
+2-Ethyl-1-Hexanol
+2-Ethylanthrahydroquinone
+2-Ethylanthraquinone
+2-Nitrochlorobenzene
+3,3-Diaminobenzidine
+3,3-Dichlorobenzidine
+4-Nitroaniline
+Acetaldehyde
+Acetic Acid
+Acetic Anhydride
+Acetone
+Acetylene
+Acid
+Acid Naquadah Emulsion
+Acidic Iridium Solution
+Acidic Osmium Solution
+Activated Netherite
+Activated Waste Water
+Advanced Glue
+Advanced Nitinol Plasma
+Agitating Slurry
+Air
+Alcopops
+Allyl Chloride
+Almandine Froth
+Aluminium Plasma
+Americium Plasma
+Ammonia
+Ammonium
+Ammonium Bifluoride
+Ammonium Chloride
+Ammonium Nitrate Solution
+Ammonium Tetrafluoroberyllate
+Anaerobic Oil Bacteria Fluid
+Aniline
+Anthracene
+Anti-Knock Agent
+Antimony Pentachloride
+Antimony Pentachloride Solution
+Antimony Pentafluoride
+Antimony Pentafluoride Solution
+Antimony Plasma
+Antimony Trichloride Solution
+Apple Juice
+Aqua Regia
+Ardite Plasma
+Argon
+Argon Plasma
+Arsenic Plasma
+Astral Titanium Plasma
+Atmospheric Gases
+Awakened Draconium Plasma
+Awkward Brew
+Bacteria
+Bacteria Vector
+Bacterial Sludge
+Barium Plasma
+Barnadafis Arboriatoris Fluid
+Bastnasite Rarer Earth Oxide Suspension
+Bauxite Slurry
+Bedrockium Plasma
+Beer
+Beer Yeast Fluid
+Benzene
+Beryllium Fluoride
+Beryllium Hydroxide
+Beryllium Plasma
+Binni Bacteria Fluid
+Bio Diesel
+Biocatalyzed Propulsion Fluid
+Biofuel
+Biogas
+Biomass
+Bismuth Plasma
+Black Dwarf Matter
+Blazing Pyrotheum
+Blood
+Blue Vitriol Water Solution
+Boric Acid
+Boron Plasma
+Boron Trichloride
+Boundless Cosmic Solder
+Brew
+Brew Gas
+Brew Liquid
+Bright Lumipod Extract
+Brine
+Bromine
+Bromine Plasma
+Burnt LiFBeF2ThF4UF4 Salt
+Burnt LiFBeF2ZrF4U235 Salt
+Burnt LiFBeF2ZrF4UF4 Salt
+Burnt Reactor Fuel I
+Burnt Reactor Fuel II
+Butadiene
+Butane
+Butanol
+Butene
+Butyraldehyde
+CN3H7O3 Rocket Fuel
+Cadaverine
+Cadmium Plasma
+Caesium Plasma
+Calcium Acetate Solution
+Calcium Chloride
+Calcium Fluoride
+Calcium Plasma
+Californium Plasma
+Carbon Dioxide
+Carbon Disulfide
+Carbon Monoxide
+Carbon Plasma
+Cave Johnsons Grenade Juice
+Celestial Tungsten Plasma
+Cerium Chloride Concentrate
+Cerium Extracting Nano Resin
+Cerium Plasma
+Cetane-Boosted Diesel
+Chalcopyrite Froth
+Charcoal Byproducts
+Chemical Black Dye
+Chemical Blue Dye
+Chemical Brown Dye
+Chemical Cyan Dye
+Chemical Gray Dye
+Chemical Green Dye
+Chemical Light Blue Dye
+Chemical Light Gray Dye
+Chemical Lime Dye
+Chemical Magenta Dye
+Chemical Orange Dye
+Chemical Pink Dye
+Chemical Purple Dye
+Chemical Red Dye
+Chemical White Dye
+Chemical Yellow Dye
+Chilly Sauce
+Chloramine
+Chlorinated Rare Earth Concentrate
+Chlorinated Rare Earth Diluted Solution
+Chlorinated Rare Earth Enriched Solution
+Chlorine
+Chlorine Plasma
+Chloroacetic Acid
+Chloroacetic Mixture
+Chlorobenzene
+Chloroform
+Chloromethane
+Chlorosulfonic Acid
+Chocolate Milk
+Chromatic Glass Plasma
+Chrome Plasma
+Cider
+Cloud Seed
+Coal Gas
+Coal Tar
+Coal Tar Oil
+Cobalt Plasma
+Coffee
+Combustion Promoter
+Common Yeast Fluid
+Complexity Catalyst
+Computation Base
+Concentrated Cloud Seed
+Concrete
+Condensed Raw Stellar Plasma Mixture
+Conditioned Bastnasite Mud
+Construction Foam
+Copper Plasma
+Cosmic Neutronium Plasma
+Cracked Radox
+Creon Plasma
+Creosote Oil
+Crushed Ice
+Curium Plasma
+Cyanoacrylate Polymer
+Cyclohexane
+Cyclohexanone
+Cyclopentadiene
+Dark Beer
+Dark Chocolate Milk
+Degassed Decontaminant-Free Water (Grade 7)
+Degenerate Quark Gluon Plasma
+Dense Hydrazine Fuel Mixture
+Dense Steam
+Dense Supercritical Steam
+Dense Superheated Steam
+Desh Plasma
+Destabilization Slurry
+Deuterium
+Deuterium Plasma
+Dew of the Void
+Diablo Sauce
+Diabolo Sauce
+Diaminodiphenylmethane Mixture
+Diaminotoluene
+Dichloroacetic Acid
+Dichlorobenzene
+Dichlorosilane
+Diethylamine
+Diluted Acetone
+Diluted Bastnasite Mud
+Diluted Hydrochloric Acid
+Diluted Monazite Rare Earth Mud
+Diluted Monazite Sulfate
+Diluted Samarium Rare Earth Solution
+Diluted Sulfuric Acid
+Diluted Xenoxene
+Dimensionally Shifted Superfluid
+Dimensionally Transcendent Crude Catalyst
+Dimensionally Transcendent Exotic Catalyst
+Dimensionally Transcendent Prosaic Catalyst
+Dimensionally Transcendent Residue
+Dimensionally Transcendent Resplendent Catalyst
+Dimensionally Transcendent Stellar Catalyst
+Dimethyl Terephthalate
+Dimethylamine
+Dimethyldichlorosilane
+Dinitrogen Tetroxide
+Dinitrotoluene
+Diphenyl Isophthalate
+Diphenylmethane Diisocyanate Mixture
+Distilled Water
+Doppelkorn
+Draconium Plasma
+Dragon Blood
+Dragonblood Plasma
+Drilling Fluid
+Dysprosium Chloride Concentrate
+Dysprosium Extracting Nano Resin
+Dysprosium Plasma
+Empty Plasma
+Ender Goo
+Enriched Bacterial Sludge
+Enriched Fertilizer
+Enriched Naquadah Goo
+Enriched-Naquadah-Rich Solution
+Entangled Bedrockium Bose-Einstein Condensate
+Entangled Celestial Tungsten Bose-Einstein Condensate
+Entangled Chromatic Glass Bose-Einstein Condensate
+Entangled Cosmic Neutronium Bose-Einstein Condensate
+Entangled Cosmic Solder Bose-Einstein Condensate
+Entangled Degenerate Quark Gluon Plasma Bose-Einstein Condensate
+Entangled Dimensionally Shifted Superfluid Bose-Einstein Condensate
+Entangled Eternity Bose-Einstein Condensate
+Entangled Hypogen Bose-Einstein Condensate
+Entangled Infinity Bose-Einstein Condensate
+Entangled Lossless Phonon Transfer Medium Bose-Einstein Condensate
+Entangled MHDCSM Bose-Einstein Condensate
+Entangled MagMatter Bose-Einstein Condensate
+Entangled Neutronium Bose-Einstein Condensate
+Entangled SpaceTime Bose-Einstein Condensate
+Entangled Spatially Enlarged Bose-Einstein Condensate
+Entangled Tachyon Rich Bose-Einstein Condensate
+Entangled Transcendent Metal Bose-Einstein Condensate
+Entangled Universium Bose-Einstein Condensate
+Entropic Catalyst
+Enzyme Solution
+Epichlorohydrin
+Erbium Chloride Concentrate
+Erbium Extracting Nano Resin
+Erbium Plasma
+Ethane
+Ethanol
+Ethanol Gasoline
+Ethenone
+Ether
+Ethyl Cyanoacetate
+Ethyl Cyanoacrylate (Super Glue)
+Ethylbenzene
+Ethylene
+Ethylene Glycol
+Ethylene Oxide
+Europium Chloride Concentrate
+Europium Extracting Nano Resin
+Europium Plasma
+Excited Dimensionally Transcendent Crude Catalyst
+Excited Dimensionally Transcendent Exotic Catalyst
+Excited Dimensionally Transcendent Prosaic Catalyst
+Excited Dimensionally Transcendent Resplendent Catalyst
+Excited Dimensionally Transcendent Stellar Catalyst
+Extreme-Temperature Treated Water (Grade 5)
+Fake J&#228;germeister
+Fermentation Base
+Fermented Bacterial Sludge
+Fermented Biomass
+Fermented Reedwater
+Fermented Wheat
+Fermium
+Fermium Plasma
+Ferrocene Solution
+Ferrocene Waste
+Fertilizer
+Fiery Blood
+Filled Cerium Extracting Nano Resin
+Filled Dysprosium Extracting Nano Resin
+Filled Erbium Extracting Nano Resin
+Filled Europium Extracting Nano Resin
+Filled Gadolinium Extracting Nano Resin
+Filled Holmium Extracting Nano Resin
+Filled Lanthanum Extracting Nano Resin
+Filled Lutetium Extracting Nano Resin
+Filled Neodymium Extracting Nano Resin
+Filled Praseodymium Extracting Nano Resin
+Filled Samarium Extracting Nano Resin
+Filled Terbium Extracting Nano Resin
+Filled Thulium Extracting Nano Resin
+Filled Ytterbium Extracting Nano Resin
+Filtered Bastnasite Mud
+Filtered Water (Grade 1)
+Fire Resistant Brew
+Fire Water
+Fish Oil
+Fishy Brew
+Flerovium Plasma
+Flocculated Water (Grade 3)
+Flocculation Waste Liquid
+Fluid Disease
+Fluid Spirit
+Fluorescent DNA
+Fluorinated Uranium Hexafluoride (F-UF6)
+Fluorine
+Fluorine Plasma
+Fluorine Sparged T Salt
+Fluorine Sparged TB Salt
+Fluorine-Rich Waste Liquid
+Fluoroantimonic Acid
+Fluoroform
+Flux Goo
+Force Plasma
+Formaldehyde
+Formic Acid
+Francium Plasma
+Francium Slurry
+Fruit Juice
+Fuel
+Fulvic Acid
+Gadolinium Chloride Concentrate
+Gadolinium Extracting Nano Resin
+Gadolinium Plasma
+Gallium Plasma
+Gasoline
+Gelatin Mixture
+Gelid Cryotheum
+General Purpose Fermenting Bacteria Fluid
+Generic High Proof
+Genetic Mutagen
+Germanium Plasma
+Glen McKenner
+Glue
+Glycerol
+Glyceryl Trinitrate
+Gold Plasma
+Golden Apple Juice
+Golden Cider
+Grape Juice
+Green Sapphire Juice
+Green Vitriol Water Solution
+Grossular Froth
+Growth Catalyst Medium
+Growth Medium
+H8N4C2O4 Rocket Fuel
+HG-1223
+Hafnium Plasma
+Hafnium Tetrachloride Solution
+Harming Brew
+Healing Brew
+Heated Bauxite Slurry
+Heated Fulvic Acid
+Heated Water
+Heavy Fuel
+Heavy Naquadah Fuel
+Heavy Oil
+Heavy Radox
+Helium
+Helium Plasma
+Helium Sparged U Salt
+Helium-3
+Helium-3 Plasma
+Hexachlorodisilane
+Hexafluorosilicic Acid
+High Octane Gasoline
+Hollow Tears
+Holmium Chloride Concentrate
+Holmium Extracting Nano Resin
+Holmium Plasma
+Holy Water
+Honey
+Hootch
+Hops Juice
+Hot Frying Oil
+Hot Ruthenium Tetroxide Solution
+Hot Sauce
+Hot Super Coolant
+Hydrated Ammonium Nitrate Slurry
+Hydrazine
+Hydrochloric Acid
+Hydrofluoric Acid
+Hydrogen
+Hydrogen Chloride Mix
+Hydrogen Cyanide
+Hydrogen Peroxide
+Hydrogen Plasma
+Hydrogen Sulfide
+Hypochlorous Acid
+Hypogen Plasma
+IC2 Coolant
+IC2 Hot Coolant
+Ice Tea
+Ichorium Plasma
+Idun&#39;s Apple Juice
+Impure Ferrocene Mixture
+Impure Francium Solution
+Impure Molten Salt Base
+Inactive Cosmic Solder
+Indigo Dye
+Indium Concentrate
+Indium Plasma
+Industrial Strength Hydrofluoric Acid
+Industrial Strength Hydrogen Chloride
+Infinity Plasma
+Invisible Brew
+Iodine
+Iodine Plasma
+Iridium Plasma
+Iron II Chloride
+Iron III Chloride
+Iron Plasma
+Isobutyraldehyde
+Isoprene
+Isopropylbenzene
+Jet Fuel A
+Jet Fuel No.3
+Kerogen
+Kerosene
+Korn
+Krypton
+Krypton Plasma
+LFTR Fuel 1
+LFTR Fuel 2
+LFTR Fuel 3
+LFTR Fuel Base
+LPG
+Lame Brew
+Lanthanum Chloride Concentrate
+Lanthanum Extracting Nano Resin
+Lanthanum Plasma
+Latex
+Latte
+Lava
+Lead Plasma
+Lead-Zinc Solution
+Lemon Juice
+Lemonade
+Leninade
+Life Essence
+Light Fuel
+Light Naquadah Fuel
+Light Oil
+Light Radox
+Lightly Cracked Heavy Naquadah Fuel
+Lightly Cracked Light Naquadah Fuel
+Lightly Cracked Naquadah Asphalt
+Lightly Cracked Naquadah Gas
+Lightly Hydro-Cracked Butadiene
+Lightly Hydro-Cracked Butane
+Lightly Hydro-Cracked Butene
+Lightly Hydro-Cracked Ethane
+Lightly Hydro-Cracked Ethylene
+Lightly Hydro-Cracked Heavy Fuel
+Lightly Hydro-Cracked Light Fuel
+Lightly Hydro-Cracked Naphtha
+Lightly Hydro-Cracked Propane
+Lightly Hydro-Cracked Propene
+Lightly Hydro-Cracked Refinery Gas
+Lightly Steam-Cracked Butadiene
+Lightly Steam-Cracked Butane
+Lightly Steam-Cracked Butene
+Lightly Steam-Cracked Ethane
+Lightly Steam-Cracked Ethylene
+Lightly Steam-Cracked Heavy Fuel
+Lightly Steam-Cracked Light Fuel
+Lightly Steam-Cracked Naphtha
+Lightly Steam-Cracked Propane
+Lightly Steam-Cracked Propene
+Lightly Steam-Cracked Refinery Gas
+Limoncello
+Liquid Air
+Liquid Argon
+Liquid Blueslime
+Liquid Crystal Kevlar
+Liquid DNA
+Liquid Death
+Liquid Ender
+Liquid Glass
+Liquid Helium
+Liquid Hydrogen
+Liquid Methane
+Liquid Nitrogen
+Liquid Oxygen
+Liquid Primordial Matter
+Liquid Resin
+Liquid Sodium
+Liquid Sunshine
+Liquid XP
+Liquified Emerald
+Lithium Fluoride
+Lithium Hydroxide
+Lithium Peroxide
+Lithium Plasma
+Lithium Tetrafluoroberyllate (LFTB)
+Lossless Phonon Transfer Medium
+Low Quality Naquadah Emulsion
+Low Quality Naquadah Solution
+Low Quality Naquadria Sulphate
+Lubricant
+Lutetium Chloride Concentrate
+Lutetium Extracting Nano Resin
+Lutetium Plasma
+MTBE Reaction Mixture (Butane)
+MTBE Reaction Mixture (Butene)
+Magic Plasma
+Magnesium Plasma
+Manganese Plasma
+Mash
+Mc Guffium 239
+Mead
+Meat Extract
+Melon Juice
+Mercury
+Mercury Plasma
+Meteoric Iron Plasma
+Methane
+Methanol
+Methyl Acetate
+Methylamine
+Milk
+Mineral Water
+Mob Essence
+Moderately Cracked Heavy Naquadah Fuel
+Moderately Cracked Light Naquadah Fuel
+Moderately Cracked Naquadah Asphalt
+Moderately Cracked Naquadah Gas
+Moderately Hydro-Cracked Butadiene
+Moderately Hydro-Cracked Butane
+Moderately Hydro-Cracked Butene
+Moderately Hydro-Cracked Ethane
+Moderately Hydro-Cracked Ethylene
+Moderately Hydro-Cracked Heavy Fuel
+Moderately Hydro-Cracked Light Fuel
+Moderately Hydro-Cracked Naphtha
+Moderately Hydro-Cracked Propane
+Moderately Hydro-Cracked Propene
+Moderately Hydro-Cracked Refinery Gas
+Moderately Steam-Cracked Butadiene
+Moderately Steam-Cracked Butane
+Moderately Steam-Cracked Butene
+Moderately Steam-Cracked Ethane
+Moderately Steam-Cracked Ethylene
+Moderately Steam-Cracked Heavy Fuel
+Moderately Steam-Cracked Light Fuel
+Moderately Steam-Cracked Naphtha
+Moderately Steam-Cracked Propane
+Moderately Steam-Cracked Propene
+Moderately Steam-Cracked Refinery Gas
+Molten Abyssal Alloy
+Molten Adamantium
+Molten Adamantium Alloy
+Molten Ademic Steel
+Molten Adluorite
+Molten Advanced Nitinol
+Molten Aeon Steel
+Molten Alduorite
+Molten Aluminium
+Molten Aluminium Brass
+Molten Aluminum
+Molten Aluminum Brass
+Molten Americium
+Molten Amordrine
+Molten Ancient Granite
+Molten Annealed Copper
+Molten Antimony
+Molten Arcanite
+Molten Arceus Alloy 2B
+Molten Ardite
+Molten Aredrite
+Molten Arsenic
+Molten Artherium-Sn
+Molten Astral Silver
+Molten Astral Titanium
+Molten Atomic Separation Catalyst
+Molten Attuned Tengam
+Molten Awakened Draconium
+Molten BArTiMaEuSNeK
+Molten Babbit Alloy
+Molten Barium
+Molten Battery Alloy
+Molten Bedrockium
+Molten Bedrockium Ingots
+Molten Beryllium
+Molten Bismuth
+Molten Bismuth Bronze
+Molten Bisphenol A
+Molten Black Bronze
+Molten Black Dwarf Matter
+Molten Black Granite
+Molten Black Metal
+Molten Black Plutonium
+Molten Black Steel
+Molten Black Titanium
+Molten Blaze
+Molten Blood Infused Iron
+Molten Blood Steel
+Molten Blue Alloy
+Molten Blue Steel
+Molten Blutonium
+Molten Boron
+Molten Borosilicate Glass
+Molten Botmium
+Molten Brass
+Molten Bronze
+Molten Caesium
+Molten Calcium
+Molten Californium
+Molten Callisto Ice
+Molten Cast Iron
+Molten Celestial Tungsten
+Molten Cerium
+Molten Cerium-doped Lutetium Aluminium Oxygen Blend
+Molten Ceruclase
+Molten Cheese
+Molten Chromatic Glass
+Molten Chrome
+Molten Chromium Dioxide
+Molten Chrysotile
+Molten Churitsu
+Molten Cinobite A243
+Molten Clay Compound
+Molten Cobalt
+Molten Cobalt Brass
+Molten Conductive Iron
+Molten Copper
+Molten Copper(II) Sulfate
+Molten Copper(II) Sulfate Pentahydrate
+Molten Cosmic Neutronium
+Molten Creon
+Molten Crystalline Alloy
+Molten Crystalline Pink Slime
+Molten Cupronickel
+Molten Curium
+Molten Cyanoacetic Acid
+Molten Dalisenite
+Molten Damascus Steel
+Molten Dark Steel
+Molten Dark Thaumium
+Molten Deep Dark Iron
+Molten Deep Iron
+Molten Desh
+Molten Desichalkos
+Molten Dogbearium
+Molten Draconium
+Molten Dragonblood
+Molten Duralumin
+Molten Duranium
+Molten Dysprosium
+Molten Eglin Steel
+Molten Eglin Steel Base Compound
+Molten Electrical Steel
+Molten Electrotine
+Molten Electrum
+Molten Elven Elementium
+Molten End Steel
+Molten Enderium
+Molten Enderium Base
+Molten Endium
+Molten Energetic Alloy
+Molten Energetic Silver
+Molten Energy Crystal
+Molten Enhanced Galgadorian
+Molten Enriched Holmium
+Molten Enriched Naquadah
+Molten Enriched Naquadah Alloy
+Molten Epoxid
+Molten Erbium
+Molten Eternity
+Molten Europium
+Molten Exo-Halkonite Steel Preparation Base
+Molten Extremely Unstable Naquadah
+Molten Fiber-Reinforced Epoxy Resin
+Molten Fiery Steel
+Molten Flerovium
+Molten Fluorite (F)
+Molten Fluxed Electrum
+Molten Fluxed Obsidian
+Molten Force
+Molten Gadolinium
+Molten Gaia Spirit
+Molten Galgadorian
+Molten Gallium
+Molten Gallium Arsenide
+Molten Germanium
+Molten Glass
+Molten Glowstone
+Molten Gold
+Molten Grisium
+Molten HS188-A
+Molten HSLA Steel
+Molten HSS-E
+Molten HSS-G
+Molten HSS-S
+Molten Hafnium
+Molten Hastelloy-C276
+Molten Hastelloy-N
+Molten Hastelloy-W
+Molten Hastelloy-X
+Molten HeLiCoPtEr
+Molten Hellish Metal
+Molten Hematite
+Molten High Durability Compound Steel
+Molten Hikarium
+Molten Holmium
+Molten Hypogen
+Molten Ichorium
+Molten Incoloy-020
+Molten Incoloy-903
+Molten Incoloy-DS
+Molten Incoloy-MA956
+Molten Inconel-625
+Molten Inconel-690
+Molten Inconel-792
+Molten Indalloy 140
+Molten Indium
+Molten Indium Gallium Phosphide
+Molten Infinity
+Molten Infinity Catalyst
+Molten Infused Gold
+Molten Invar
+Molten Iodine
+Molten Iridium
+Molten Iron
+Molten Ironwood
+Molten Kanthal
+Molten Kevlar
+Molten Knightmetal
+Molten Koboldite
+Molten Lafium Compound
+Molten Lanthanum
+Molten Laurenium
+Molten Lead
+Molten Ledox
+Molten Lithium
+Molten Lithium 7
+Molten Lithium Chloride
+Molten Lumiium
+Molten Lumium
+Molten Lutetium
+Molten MAR-Ce-M200 Steel
+Molten MAR-M200 Steel
+Molten Magic
+Molten Magmatter
+Molten Magnalium
+Molten Magnesia
+Molten Magnesium
+Molten Magnetohydrodynamically Constrained Star Matter
+Molten Mana Infused Metal
+Molten Manasteel
+Molten Manganese
+Molten Manyullyn
+Molten Maraging Steel 250
+Molten Maraging Steel 300
+Molten Maraging Steel 350
+Molten Mellion
+Molten Melodic Alloy
+Molten Mercassium
+Molten Metastable Oganesson
+Molten Meteoric Iron
+Molten Meteoric Steel
+Molten Mithril
+Molten Molybdenum
+Molten Mysterious Crystal
+Molten Mytryl
+Molten Naquadah
+Molten Naquadah Alloy
+Molten Naquadria
+Molten Neodymium
+Molten Neptunium
+Molten Nether Quartz
+Molten Neutronium
+Molten Nichrome
+Molten Nickel
+Molten Nickel Aluminide
+Molten Nickel-Zinc Ferrite
+Molten Niobium
+Molten Niobium Carbide
+Molten Niobium Nitride
+Molten Niobium-Titanium
+Molten Nitinol 60
+Molten Obsidian
+Molten Obzinite
+Molten Octiron
+Molten Orichalcum
+Molten Oriharukon
+Molten Orundum
+Molten Osmiridium
+Molten Osmium
+Molten Osmonium
+Molten Palladium
+Molten Phased Gold
+Molten Phased Iron
+Molten Phoenixite
+Molten Pig Iron
+Molten Pikyonium 64B
+Molten Platinum
+Molten Plutonium 239
+Molten Plutonium 241
+Molten Plutonium-238
+Molten Polonium
+Molten Polybenzimidazole
+Molten Polycaprolactam
+Molten Polyethylene
+Molten Polyphenylene Sulfide
+Molten Polystyrene
+Molten Polytetrafluoroethylene
+Molten Polyvinyl Chloride
+Molten Potassium
+Molten Potassium Chlorate
+Molten Potassium Disulfate
+Molten Potassium Nitrate
+Molten Potin
+Molten Praseodymium
+Molten Precious Metals Alloy
+Molten Prismatic Naquadah
+Molten Promethium
+Molten Protactinium
+Molten Proto-Halkonite Steel Base
+Molten Pulsating Iron
+Molten Purified Tengam
+Molten Quantium
+Molten Quantum
+Molten Queen&#39;s Gold
+Molten Radium
+Molten Radox Polymer
+Molten Raw Silicon
+Molten Realgar
+Molten Red Alloy
+Molten Red Granite
+Molten Red Steel
+Molten Redstone
+Molten Redstone Alloy
+Molten Reinforced
+Molten Reinforced Glass
+Molten Rhenium
+Molten Rhodium
+Molten Rhodium-Plated Palladium
+Molten Rhugnor
+Molten Rose Gold
+Molten Rubber
+Molten Rubidium
+Molten Rubracium
+Molten Runite
+Molten Ruridit
+Molten Ruthenium
+Molten Samarium
+Molten Samarium(III)-Chloride
+Molten Scandium
+Molten Selenium
+Molten Serpentine
+Molten Shadow Iron
+Molten Shadow Metal
+Molten Shadow Steel
+Molten Shijima
+Molten Shiny
+Molten Shirabon
+Molten Signalium
+Molten Signalum
+Molten Silicon Carbide
+Molten Silicon Solar Grade (Poly SI)
+Molten Silicone Rubber
+Molten Silver
+Molten Six-Phased Copper
+Molten Sodium Cyanide
+Molten Sodium Nitrate
+Molten Soldering Alloy
+Molten Soularium
+Molten SpaceTime
+Molten Staballoy
+Molten Stainless Steel
+Molten Steel
+Molten Stellar Alloy
+Molten Stellite
+Molten Sterling Silver
+Molten Strontium
+Molten Strontium Hydroxide
+Molten Strontium Oxide
+Molten Styrene-Butadiene Rubber
+Molten Sugar
+Molten Sunnarium
+Molten Superconductor Base EV
+Molten Superconductor Base HV
+Molten Superconductor Base IV
+Molten Superconductor Base LuV
+Molten Superconductor Base MV
+Molten Superconductor Base UEV
+Molten Superconductor Base UHV
+Molten Superconductor Base UIV
+Molten Superconductor Base UMV
+Molten Superconductor Base UV
+Molten Superconductor Base ZPM
+Molten TPV-Alloy
+Molten Tairitsu
+Molten Talonite
+Molten Tanmolyium Beta-C
+Molten Tantalloy-60
+Molten Tantalloy-61
+Molten Tantalum
+Molten Tantalum Carbide
+Molten Tantalum Hafnium Carbide
+Molten Tartarite
+Molten Technetium
+Molten Tellurium
+Molten Terbium
+Molten Terrasteel
+Molten Teslatite
+Molten Thallium
+Molten Thaumium
+Molten Thorium
+Molten Thorium 232
+Molten Thulium
+Molten Tin
+Molten Tin Alloy
+Molten Titanium
+Molten Titansteel
+Molten Transcendent Metal
+Molten Trinium
+Molten Trinium Naquadah Alloy
+Molten Trinium Naquadah Carbonite
+Molten Trinium Titanium Alloy
+Molten Tritanium
+Molten Tumbaga
+Molten Tungsten
+Molten Tungsten Titanium Carbide
+Molten Tungstencarbide
+Molten Tungstensteel
+Molten Ultimet
+Molten Universium
+Molten Unstable Ingots
+Molten Uranium 232
+Molten Uranium 233
+Molten Uranium 235
+Molten Uranium 238
+Molten Vanadium
+Molten Vanadium-Gallium
+Molten Vanadiumsteel
+Molten Vibrant Alloy
+Molten Vinteum
+Molten Vivid Alloy
+Molten Void Metal
+Molten Vulcanite
+Molten Vyroxeres
+Molten Watertight Steel
+Molten White Dwarf Matter
+Molten Wood&#39;s Glass
+Molten Yellorium
+Molten Ytterbium
+Molten Yttrium
+Molten Yttrium Barium Cuprate
+Molten Zectium
+Molten Zeron-100
+Molten Zinc
+Molten Zircaloy-2
+Molten Zircaloy-4
+Molten Zirconium
+Molten Zirconium Carbide
+Molten Zn-Th Alloy
+Molybdenum Plasma
+Monazite Froth
+Monomethylhydrazine
+Muddy Bastnasite Rare Earth Solution
+Muddy Monazite Rare Earth Solution
+Muddy Samarium Rare Earth Solution
+Mundane Brew
+Mushroom Soup
+Mutagen
+Mutated Living Solder
+N-Methyl-2-pyrrolidone
+NULL Plasma
+Naphtha
+Naphthalene
+Naphthenic Acid
+Naquadah Asphalt
+Naquadah Based Liquid Fuel MkI
+Naquadah Based Liquid Fuel MkI (Depleted)
+Naquadah Based Liquid Fuel MkII
+Naquadah Based Liquid Fuel MkII (Depleted)
+Naquadah Based Liquid Fuel MkIII
+Naquadah Based Liquid Fuel MkIII (Depleted)
+Naquadah Based Liquid Fuel MkIV
+Naquadah Based Liquid Fuel MkIV (Depleted)
+Naquadah Based Liquid Fuel MkV
+Naquadah Based Liquid Fuel MkV (Depleted)
+Naquadah Based Liquid Fuel MkVI
+Naquadah Based Liquid Fuel MkVI (Depleted)
+Naquadah Emulsion
+Naquadah Gas
+Naquadah Goo
+Naquadah Plasma
+Naquadah Solution
+Naquadah-Adamantium Solution
+Naquadah-Rich Solution
+Naquadria Goo
+Naquadria Plasma
+Naquadria-Rich Solution
+Natural Gas
+Nefarious Gas
+Nefarious Oil
+Neodymium Chloride Concentrate
+Neodymium Extracting Nano Resin
+Neodymium Plasma
+Neon
+Neon Plasma
+Neptunium Hexafluoride
+Neptunium Plasma
+Nether Air
+Nether Semifluid
+Netherrack Froth
+Neutronium Plasma
+Nickel Froth
+Nickel Plasma
+Nickel Sulfate Water Solution
+Nickel Tetracarbonyl
+Night Vision Brew
+Niobium Plasma
+Nitration Mixture
+Nitric Acid
+Nitric Monazite Leached Concentrate
+Nitric Oxide
+Nitric-Leached Monazite Mixture
+Nitrobenzene
+Nitrogen
+Nitrogen Dioxide
+Nitrogen Plasma
+Nitrogen Tetroxide
+Nitrogenated Bastnasite Rarer Earth Oxides
+Nitrogenated Monazite Rare Earth Concentrate
+Nitromethane
+Nitrous Oxide
+Noble Gases
+Notches Brew
+Nuclear Waste
+Nutrient Distillation
+Octane
+Oganesson
+Oil
+Old Man Snitches glitched Diablo Sauce
+Oriharukon Plasma
+Osmium Plasma
+Osmium Solution
+Oxalic Acid
+Oxygen
+Oxygen Plasma
+Ozonated Water (Grade 2)
+Ozone
+P-507
+Pahoehoe Lava
+Palladium Enriched Ammonia
+Palladium Plasma
+Penicillin
+Pentlandite Froth
+Phenol
+Phosgene
+Phosphoric Acid
+Phosphorous Uranium Hexafluoride (P-UF6)
+Phosphorus Pentachloride
+Phosphorus Plasma
+Phosphorus Trichloride
+Phosphorus-Chlorine Mixture
+Phthalic Acid
+Pig Iron
+Pine Oil
+Pirate Brew
+Placeholder
+Platinum Concentrate
+Platinum Froth
+Platinum Plasma
+Plutonium 239 Plasma
+Plutonium 241 Plasma
+Plutonium Based Liquid Fuel
+Plutonium Based Liquid Fuel (Depleted)
+Plutonium Based Liquid Fuel (Excited State)
+Plutonium-238 Plasma
+Poison
+Poisonous Brew
+Poisonous Slurry
+Pollution
+Polonium Plasma
+Polyaluminium Chloride
+Polymerase
+Polymerizing Bacteria
+Polyurethane
+Polyurethane Resin
+Polyvinyl Acetate
+Poor Nether Waste
+Potassium Permanganate Solution
+Potassium Plasma
+Potato Juice
+Praseodymium Chloride Concentrate
+Praseodymium Extracting Nano Resin
+Praseodymium Plasma
+Pressurized Water
+Prismarine Solution
+Prismarine-Contaminated Hydrogen Peroxide
+Prismarine-Contaminated Nitrobenzene Solution
+Prismarine-Rich Nitrobenzene Solution
+Prismatic Acid
+Prismatic Gas
+Prismatic Naquadah Composite Slurry
+Promethium Chloride Concentrate
+Promethium Plasma
+Propane
+Propene
+Propionic Acid
+Protactinium Plasma
+Protein
+Protomatter
+Purifying Fluid
+Purple Drink
+Putrescine
+Pyrope Froth
+RP-1
+Radium Plasma
+Radon
+Radon Plasma
+Radox Gas
+Radox Polymer
+Raisin Juice
+Raw Bio Catalyst Medium
+Raw DNA
+Raw Gasoline
+Raw Growth Catalyst Medium
+Raw Oil
+Raw Radox
+Raw Silicon Plasma
+Reactive-Ion Etching Mixture
+Real J&#228;germeister!
+Red Mud
+Red Mud Slurry
+Redstone Froth
+Redstone Plasma
+Reed Water
+Refined Glue
+Refinery Gas
+Regenerating Brew
+Resin
+Rhenium Plasma
+Rhodium Filter Cake Solution
+Rhodium Plasma
+Rhodium Salt Solution
+Rhodium Sulfate
+Rhodium Sulfate Solution
+Rhugnor Plasma
+Rich Nether Waste
+Rocket Fuel
+Rp-1 Rocket Fuel
+Rubidium Plasma
+Ruby Juice
+Rum
+Runite Plasma
+Ruthenium Plasma
+Ruthenium Tetroxide
+Ruthenium Tetroxide Solution
+Salt Water
+Samarium Chloride Concentrate
+Samarium Extracting Nano Resin
+Samarium Plasma
+Samarium Rare Earth Mud
+Sap
+Sapphire Juice
+Saturated Phononic Crystal Solution
+Scandium Plasma
+Scotch
+Seared Stone
+Seaweed Broth
+Seaweed Byproducts
+Seaweed Concentrate
+Seed Oil
+Selenious Acid
+Selenium Dioxide
+Selenium Hexafluoride
+Selenium Plasma
+Semi-Stable Antimatter
+Severely Cracked Heavy Naquadah Fuel
+Severely Cracked Light Naquadah Fuel
+Severely Cracked Naquadah Asphalt
+Severely Cracked Naquadah Gas
+Severely Hydro-Cracked Butadiene
+Severely Hydro-Cracked Butane
+Severely Hydro-Cracked Butene
+Severely Hydro-Cracked Ethane
+Severely Hydro-Cracked Ethylene
+Severely Hydro-Cracked Heavy Fuel
+Severely Hydro-Cracked Light Fuel
+Severely Hydro-Cracked Naphtha
+Severely Hydro-Cracked Propane
+Severely Hydro-Cracked Propene
+Severely Hydro-Cracked Refinery Gas
+Severely Steam-Cracked Butadiene
+Severely Steam-Cracked Butane
+Severely Steam-Cracked Butene
+Severely Steam-Cracked Ethane
+Severely Steam-Cracked Ethylene
+Severely Steam-Cracked Heavy Fuel
+Severely Steam-Cracked Light Fuel
+Severely Steam-Cracked Naphtha
+Severely Steam-Cracked Propane
+Severely Steam-Cracked Propene
+Severely Steam-Cracked Refinery Gas
+Short Mead
+Silane
+Silane-Nitrogen Plasma Mixture
+Silicon Oil
+Silicon Tetrachloride
+Silicon Tetrafluoride
+Silver Plasma
+Six-Phased Copper Plasma
+Sludge
+Sluice Juice
+Sodium Fluoride
+Sodium Formate
+Sodium Persulfate
+Sodium Plasma
+Sodium Potassium
+Sodium Tungstate
+Sodiumfluorosilicate
+Solar Salt (Cold)
+Solar Salt (Hot)
+Solid Acid Catalyst Mixture
+Soul Infused Medium
+Spatially Enlarged Fluid
+Spessartine Froth
+Sphalerite Froth
+Splash Fire Resistant Brew
+Splash Fishy Brew
+Splash Harming Brew
+Splash Healing Brew
+Splash Invisible Brew
+Splash Lame Brew
+Splash Night Vision Brew
+Splash Poisonous Brew
+Splash Regenerating Brew
+Splash Strength Brew
+Splash Swiftness Brew
+Splash Weakening Brew
+Squid Ink
+Stabilised Baryonic Matter
+Stable Molten Salt Base
+Stagnant Waste Water
+Stargate Crystal Slurry
+Steam
+Steam-Cracked Bastnasite Mud
+Sterilized Bio Catalyst Medium
+Strength Brew
+Stretched Fire Resistant Brew
+Stretched Fishy Brew
+Stretched Invisible Brew
+Stretched Lame Brew
+Stretched Night Vision Brew
+Stretched Poisonous Brew
+Stretched Regenerating Brew
+Stretched Splash Fire Resistant Brew
+Stretched Splash Fishy Brew
+Stretched Splash Invisible Brew
+Stretched Splash Lame Brew
+Stretched Splash Night Vision Brew
+Stretched Splash Poisonous Brew
+Stretched Splash Regenerating Brew
+Stretched Splash Strength Brew
+Stretched Splash Swiftness Brew
+Stretched Splash Weakening Brew
+Stretched Strength Brew
+Stretched Swiftness Brew
+Stretched Weakening Brew
+Strong Harming Brew
+Strong Healing Brew
+Strong Poisonous Brew
+Strong Regenerating Brew
+Strong Splash Harming Brew
+Strong Splash Healing Brew
+Strong Splash Poisonous Brew
+Strong Splash Regenerating Brew
+Strong Splash Strength Brew
+Strong Splash Swiftness Brew
+Strong Strength Brew
+Strong Swiftness Brew
+Strontium Plasma
+Styrene
+Subatomically Perfect Water (Grade 8)
+Sugar Whine
+Sulfur Dichloride
+Sulfur Dioxide
+Sulfur Plasma
+Sulfur Trioxide
+Sulfuric Acid
+Sulfuric Apatite Mix
+Sulfuric Coal Tar Oil
+Sulfuric Gas
+Sulfuric Heavy Fuel
+Sulfuric Light Fuel
+Sulfuric Lithium Mix
+Sulfuric Naphtha
+Sulfurous Acid
+Super Coolant
+Super Heavy Radox
+Super Light Radox
+Supercritical Steam
+Superheated Steam
+Sweet Coffee
+Sweet Jesus Latte
+Sweet Latte
+Sweet Tea
+Swiftness Brew
+TCetiEis Fucus Serratus Fluid
+Tachyon Rich Temporal Fluid
+Tantalum Plasma
+Tea
+Technetium Hexafluoride
+Technetium Plasma
+Tellurium Plasma
+Terbium Chloride Concentrate
+Terbium Extracting Nano Resin
+Terbium Plasma
+Terephthalic Acid
+Tetrafluoroethylene
+Tetranitromethane
+Thallium Plasma
+Thick Brew
+Thionyl Chloride
+Thorium 232 Plasma
+Thorium Based Liquid Fuel
+Thorium Based Liquid Fuel (Depleted)
+Thorium Based Liquid Fuel (Excited State)
+Thorium Depleted Molten Salt (T Salt)
+Thorium Elution Adsorbent
+Thorium Hexafluoride
+Thorium Nitrate
+Thorium Plasma
+Thorium Tetrachloride
+Thorium Tetrafluoride
+Thorium-232 Tetrafluoride
+Thorium-Beryllium Depleted Molten Salt (TB Salt)
+Thulium Chloride Concentrate
+Thulium Extracting Nano Resin
+Thulium Plasma
+Tin Plasma
+Titanium Plasma
+Titaniumtetrachloride
+Toluene
+Toxic Air
+Toxic Slurry
+Trichloroacetic Acid
+Trichlorosilane
+Trimethyl Borate
+Trimethylamine
+Tritanium Plasma
+Tritium
+Tritium Plasma
+Tungsten Plasma
+Turpentine
+UU Amplifier
+UU-Matter
+Ultra Contaminated Gas
+Ultraviolet Treated Electrically Neutral Water (Grade 6)
+Unformed Fluorophlogopite
+Unformed Hexanite
+Unknown Liquid
+Unknown Nutrient Agar
+Uranium 232 Plasma
+Uranium 233 Plasma
+Uranium 235 Plasma
+Uranium 238 Plasma
+Uranium Based Liquid Fuel
+Uranium Based Liquid Fuel (Depleted)
+Uranium Based Liquid Fuel (Excited State)
+Uranium Depleted Molten Salt (U Salt)
+Uranium Hexafluoride
+Uranium Tetrafluoride
+Urea Mix
+Vanadium Plasma
+Vapor of Levity
+Very Heavy Oil
+Vinegar
+Vinyl Acetate
+Vinyl Chloride
+Vishroom Soup
+Vodka
+Wash
+Waste Liquid
+Water
+Water Mixed Black Dye
+Water Mixed Blue Dye
+Water Mixed Brown Dye
+Water Mixed Cyan Dye
+Water Mixed Gray Dye
+Water Mixed Green Dye
+Water Mixed Light Blue Dye
+Water Mixed Light Gray Dye
+Water Mixed Lime Dye
+Water Mixed Magenta Dye
+Water Mixed Orange Dye
+Water Mixed Pink Dye
+Water Mixed Purple Dye
+Water Mixed Red Dye
+Water Mixed White Dye
+Water Mixed Yellow Dye
+Weakening Brew
+Weed-EX 9000
+Wet Concrete
+Wheaty Hops Juice
+Wheaty Juice
+White Dwarf Matter
+Wine
+Wine Yeast Fluid
+Wood Gas
+Wood Tar
+Wood Vinegar
+Xenon
+Xenon Plasma
+Xenoxene
+Ytterbium Chloride Concentrate
+Ytterbium Extracting Nano Resin
+Ytterbium Plasma
+Yttrium Plasma
+Zinc Plasma
+Zirconium Plasma
+Zirconium Tetrachloride Solution
+Zirconium Tetrafluoride
+eColi Bacteria Fluid
+fluid.mushroomStew
+fluid.redplasma
+fluidBlockSludge
+fuelgc
+gamma-Butyrolactone
+oilgc
+pH Neutralized Water (Grade 4)".Split(new[]{'\r','\n'},StringSplitOptions.RemoveEmptyEntries),StringComparer.OrdinalIgnoreCase);
+ static string FormatQuantity(string name,string count){
+  long number;
+  if(long.TryParse(count.Replace(",",""),out number))count=number.ToString("N0",System.Globalization.CultureInfo.InvariantCulture);
+  return count+(fluidNames.Contains(ItemKey(name))?"ml":"개");
+ }
  Entry CraftEntry(string message){
   var parts=message.Split('\n');
   var split=parts[1].LastIndexOf(" × ",StringComparison.Ordinal);
   string name=parts[1].Substring(0,split).Trim().Trim('[',']');
   string count=parts[1].Substring(split+3);
-  long number;
-  if(long.TryParse(count.Replace(",",""),out number))count=number.ToString("N0",System.Globalization.CultureInfo.InvariantCulture);
+  count=FormatQuantity(name,count);
   var x=AddEntry("제작 완료   "+name+" × "+count,message,parts[2]);
   x.item=name;x.count=count;x.elapsed=parts[2].Substring("소요 시간  ".Length);
   return x;
@@ -1729,7 +3184,7 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
   }
   var sb=new StringBuilder(notice);
   for(int i=0;i<list.Count;i++){
-   var j=list[i];sb.AppendLine("**"+(i+1)+". "+Clean(j.name)+" × "+j.count+"**  ·  "+j.time.ToString("MM/dd HH:mm")+" 등록");
+   var j=list[i];sb.AppendLine("**"+(i+1)+". "+Clean(j.name)+" × "+FormatQuantity(j.name,j.count)+"**  ·  "+j.time.ToString("MM/dd HH:mm")+" 등록");
   }
   if(list.Count==0)sb.AppendLine("등록한 제작이 없어요. /제작 에 품목과 수량을 넣어 등록하세요.");
   return sb+"\n수동 등록 목록 · Follow 완료 로그의 품목과 수량이 일치하면 1건씩 제거돼요. 취소한 항목은 삭제해 주세요.";
@@ -2087,6 +3542,11 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
        ValidHook("https://discord.com.example.org/api/webhooks/123/test")||
        AllowedAsset(new Uri("http://github.com/"))||AllowedAsset(new Uri("https://github.com.example.org/")))throw new Exception("Filters");
     SecurityTests(dir);
+    if(FormatQuantity("Bioware Processor","72")!="72개"||
+       FormatQuantity("[Molten Soldering Alloy]","1440")!="1,440ml"||
+       FormatQuantity("Water Bucket","1")!="1개"||
+       FormatQuantity("sulfuric acid","1,000")!="1,000ml"||
+       FormatQuantity("Void Miner II","1")!="1개")throw new Exception("Quantity units");
     if(localIcons.Value.Count<53400||!localIcons.Value.ContainsKey("Silver Nanites")||pageHashes.Length!=52)throw new Exception("Icon index");
     if(bundled.Count!=11||!bundled.ContainsKey("Void Miner II")||!bundled.ContainsKey("Ultimate Time Anomaly"))throw new Exception("Machine icons");
     try{using(var bad=PageIcon(0,new byte[]{0})){}throw new Exception("Unexpected icon page accepted");}catch(InvalidDataException){}
@@ -2174,7 +3634,7 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
      testEntry.icon=mock;
      using(var request=RequestBody(testEntry,true)){
       string post=await request.ReadAsStringAsync();
-      if(!post.Contains("attachment://item.png")||!post.Contains("1,024")||!post.Contains("allowed_mentions"))throw new Exception("Embed");
+      if(!post.Contains("attachment://item.png")||!post.Contains("1,024개")||!post.Contains("allowed_mentions"))throw new Exception("Embed");
      }
      testEntry.icon=null;
     }
