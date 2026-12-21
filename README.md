@@ -24,9 +24,13 @@ Windows 10/11 · .NET Framework 4.8
 
 ## 아이템 아이콘
 
-지원하는 영문 이름을 고정된 [GT5-Unofficial](https://github.com/GTNewHorizons/GT5-Unofficial/tree/280266dc81bd7dabefa0f0fb4fc7b20bbaae172b) 및 [Avaritia](https://github.com/GTNewHorizons/Avaritia/tree/07843654fdb1668709cd119aff63925166ed8010) 텍스처에 연결합니다. 아이콘을 켜면 해당 PNG를 GitHub에서 가져와 첫 프레임을 앱에 표시하고 Discord에 첨부합니다. GitHub에는 해당 텍스처 요청만 전달됩니다. 리소스팩이나 버전에 따라 실제 게임과 차이가 있을 수 있습니다. 이름 매칭 또는 아이콘 로딩에 실패하면 알림은 텍스트가 포함된 Embed로 전송합니다.
+2.4.0은 GTNH 2.9.2의 영문 아이템 이름 53,437개를 인식합니다. Void Miner I~III와 월드 액셀러레이터 8종은 실행 파일에 포함합니다. 나머지는 처음 필요할 때 GitHub에서 해당 이미지 묶음을 내려받고 SHA-256을 확인한 뒤 %LOCALAPPDATA%\GTNH-AE2-Discord\icons-v1에 저장합니다. 저장한 묶음의 해시도 다시 확인합니다. 앱이 요청하는 이미지 주소에는 아이템 이름이나 플레이어 정보가 들어가지 않습니다. 묶음 번호로 아이템 후보를 추정할 수 있습니다.
 
- 설정은 Windows 사용자 계정에 연결된 암호화로 로컬에 저장합니다. 웹후크나 로그 파일을 저장소에 올리지 마세요.
+같은 이름의 아이템은 로그만으로 구별할 수 없어 대표 이미지를 사용합니다. 이미지 다운로드가 실패하면 기존 목록의 [GregTech](https://github.com/GTNewHorizons/GT5-Unofficial) 또는 [Avaritia](https://github.com/GTNewHorizons/Avaritia) 텍스처를 시도합니다. 아이콘을 표시할 수 없어도 제작 알림은 계속 전송합니다. 알림 기록에서 미등록, 로딩 실패, Discord 첨부 거절을 구별할 수 있습니다. 설정에서 아이템 아이콘을 끄면 이미지 요청과 첨부를 생략합니다.
+
+[GTNH Recipe Browser](https://dacurse.github.io/gtnh-recipe-browser/)의 데이터를 사용했습니다. [이미지 출처 및 구성](icons/README.md)을 참고하세요.
+
+설정은 Windows 사용자 계정에 연결된 암호화로 로컬에 저장합니다. 웹후크나 로그 파일을 저장소에 올리지 마세요.
 
 ## 업데이트
 실행 5초 후와 6시간마다 이 공개 저장소의 최신 정식 릴리스를 확인합니다. 트레이에서 직접 확인하거나 자동 업데이트를 끌 수 있습니다. GitHub가 제공하는 SHA-256, 어셈블리 이름과 버전을 검사합니다. 2.3.0부터 다음 버전을 받을 때 GitHub Actions 게시자와 파일 업로더, 태그가 가리키는 소유자의 서명 확인된 커밋, 고정한 release.yml 버전, 같은 커밋에서 성공한 main 빌드를 추가로 검사합니다. 배포 절차 변경 시 기존 앱에서 자동 업데이트가 보류될 수 있습니다. 검사에 실패하면 기존 앱을 유지합니다. GitHub의 커밋 서명 확인은 실행 파일 자체의 독립적인 서명을 보장하지 않습니다. 저장소 소유자 계정과 GitHub 빌드 환경을 신뢰하며, 승인된 빌드와 파일의 관계를 암호학적으로 증명하지 않습니다. 계정 침해가 의심되면 자동 업데이트를 끄고 배포 내역을 확인하세요. 
