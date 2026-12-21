@@ -15,7 +15,7 @@ using System.Web.Script.Serialization;
 using System.Collections.Generic;
 
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
-[assembly: System.Reflection.AssemblyVersion("2.4.0.0")]
+[assembly: System.Reflection.AssemblyVersion("2.4.1.0")]
 [assembly: System.Reflection.AssemblyTitle("GTNH 제작 알림")]
 [assembly: System.Reflection.AssemblyProduct("GTNH 제작 알림")]
 [assembly: System.Reflection.AssemblyDescription("GTNH AE2 자동 제작 완료 알림")]
@@ -864,7 +864,8 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
  static Bitmap PageIcon(int id,byte[] packed){
   if(!Verified(packed,"sha256:"+pageHashes[id/1024]))throw new InvalidDataException();
   using(var input=UnzipPage(packed)){
-   var rows=new byte[(id%1024+1)*1024];
+   var rows=new byte[1024];
+   for(int tile=0;tile<=id%1024;tile++)
    for(int used=0;used<rows.Length;){
     int got=input.Read(rows,used,rows.Length-used);
     if(got<=0)throw new EndOfStreamException();
@@ -873,7 +874,7 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
    using(var bmp=new Bitmap(16,16,System.Drawing.Imaging.PixelFormat.Format32bppArgb)){
     var bits=bmp.LockBits(new Rectangle(0,0,16,16),System.Drawing.Imaging.ImageLockMode.WriteOnly,bmp.PixelFormat);
     try{
-     for(int y=0;y<16;y++)Marshal.Copy(rows,rows.Length-1024+64*y,IntPtr.Add(bits.Scan0,bits.Stride*y),64);
+     for(int y=0;y<16;y++)Marshal.Copy(rows,64*y,IntPtr.Add(bits.Scan0,bits.Stride*y),64);
     }finally{bmp.UnlockBits(bits);}
     using(var ms=new MemoryStream()){
      bmp.Save(ms,System.Drawing.Imaging.ImageFormat.Png);
@@ -2087,7 +2088,9 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
        AllowedAsset(new Uri("http://github.com/"))||AllowedAsset(new Uri("https://github.com.example.org/")))throw new Exception("Filters");
     SecurityTests(dir);
     if(localIcons.Value.Count<53400||!localIcons.Value.ContainsKey("Silver Nanites")||pageHashes.Length!=52)throw new Exception("Icon index");
-    foreach(string machine in new[]{"Void Miner II","Ultimate Time Anomaly","[Void Miner III]"}){
+    if(bundled.Count!=11||!bundled.ContainsKey("Void Miner II")||!bundled.ContainsKey("Ultimate Time Anomaly"))throw new Exception("Machine icons");
+    try{using(var bad=PageIcon(0,new byte[]{0})){}throw new Exception("Unexpected icon page accepted");}catch(InvalidDataException){}
+    foreach(string machine in bundled.Keys){
      using(var icon=BuiltIn(machine)){
       if(icon==null||icon.Width!=48||icon.Height!=48)throw new Exception("Icon: "+machine);
      }
