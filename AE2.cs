@@ -15,7 +15,7 @@ using System.Web.Script.Serialization;
 using System.Collections.Generic;
 
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
-[assembly: System.Reflection.AssemblyVersion("2.0.0.0")]
+[assembly: System.Reflection.AssemblyVersion("2.1.0.0")]
 [assembly: System.Reflection.AssemblyTitle("GTNH 제작 알림")]
 [assembly: System.Reflection.AssemblyProduct("GTNH 제작 알림")]
 [assembly: System.Reflection.AssemblyDescription("GTNH AE2 자동 제작 완료 알림")]
@@ -87,7 +87,17 @@ public class Craft {
  public void Begin(string path){
   var f=new FileInfo(path);created=f.CreationTimeUtc;pos=f.Length;
  }
- public List<string> Read(string path){
+ // AE2's logged stack size counts intermediate steps, not the requested output.
+ static readonly Regex completed=new Regex(@"^(?:\[[^\]\r\n]{1,90}\]\s*)?\[Server thread/INFO\]\s*(?:\[AE2:S(?:/[^\]\r\n]{0,60})?\])?\s*:\s*Completed job for ([^\r\n]{1,500})\.\s*$",RegexOptions.IgnoreCase);
+ public static string ServerDone(string line){
+  if(line.Length>2048||line.Contains("[CHAT]"))return null;
+  var m=completed.Match(line);
+  if(!m.Success)return null;
+  var item=Regex.Match(m.Groups[1].Value,@"^(?:-?\d+x)?([A-Za-z][A-Za-z0-9.:_/-]{0,85})(?:@([0-9]{1,9}))?$");
+  if(!item.Success||item.Groups[1].Value.Contains("FluidStack"))return "AE2 작업";
+  return item.Groups[1].Value+(item.Groups[2].Success?" #"+item.Groups[2].Value:"");
+ }
+ public List<string> Read(string path,bool server=false){
   var list=new List<string>();
   using(var f=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete)){
    var stamp=File.GetCreationTimeUtc(path);
@@ -100,6 +110,7 @@ public class Craft {
    pos+=last+1;
    foreach(var line in Encoding.UTF8.GetString(buf,0,last+1).Split('\n')){
     if(line.Length>8192||line.Length==0)continue;
+    if(server){string done=ServerDone(line);if(done!=null)list.Add(done);continue;}
     string msg=line.Contains("[CHAT]")?Parse(line):null;
     if(msg==null)msg=Alert(line);
     if(msg!=null&&Allow(msg,DateTime.UtcNow))list.Add(msg);
@@ -795,7 +806,7 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
    if(author.Length>256)fields.Add(Field("전체 이름",author));
   }else if(x.details.Length>0)fields.Add(Field(x.kind==1?"위치":"상태",x.details));
   int[] colors={0x50c897,0xf05f61,0xf39b52,0x8099dd,0xe25676,0xed7852,0x50c897};
-  string[] labels={"AE2 제작 완료","Power Fail","서버 연결","게임 종료","비정상 종료","LSC 전력","LSC 전력"};
+  string[] labels={"AE2 제작 완료","Power Fail","서버 연결","게임 종료","비정상 종료","LSC 전력","서버 로그"};
   object by=image?(object)new{name=Limited(author),icon_url="attachment://item.png"}:new{name=Limited(author)};
   var embed=new{author=by,color=colors[x.kind],fields=fields.ToArray(),footer=new{text=(x.testOnly?"테스트 · ":"")+labels[x.kind]+"  ·  "+x.time.ToString("HH:mm:ss")}};
   return new JavaScriptSerializer().Serialize(new{username="GTNH • AE2",avatar_url=AvatarUrl,embeds=new[]{embed},allowed_mentions=new{parse=new string[0]}});
@@ -1199,7 +1210,75 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
    Note("이름 변경 보류 • "+ex.GetType().Name);return;
   }
  }
+ // Only process completion markers from a deliberately selected local server log.
+ readonly ToolStripMenuItem serverMenu=new ToolStripMenuItem("AE2 서버 완료 알림 · 꺼짐");
+ readonly ToolStripMenuItem serverOff=new ToolStripMenuItem("서버 로그 연결 해제");
+ string ServerFile{get{return Path.Combine(Path.GetDirectoryName(cfg),"server-log.dat");}}
+ string serverPath="";
+ Craft serverReader;
+ bool serverWaiting;
+ DateTime serverDeadline;
+ readonly List<string> finished=new List<string>();
+ void TrackServer(string file,bool save){
+  if(file!=""&&(!Path.IsPathRooted(file)||file.StartsWith(@"\\")||!Regex.IsMatch(Path.GetFileName(file),@"^(latest|fml-server-latest)\.log$",RegexOptions.IgnoreCase)||string.Equals(file,activePath,StringComparison.OrdinalIgnoreCase)))throw new InvalidDataException();
+  var reader=new Craft();
+  if(file!=""&&File.Exists(file))reader.Begin(file);
+  if(save){
+   Directory.CreateDirectory(Path.GetDirectoryName(cfg));
+   if(file=="")File.Delete(ServerFile);
+   else File.WriteAllBytes(ServerFile,ProtectedData.Protect(Encoding.UTF8.GetBytes(file),null,DataProtectionScope.CurrentUser));
+  }
+  serverPath=file;serverReader=reader;serverOff.Enabled=file!="";
+  serverWaiting=false;finished.Clear();
+  serverMenu.Text=file==""?"AE2 서버 완료 알림 · 꺼짐":"AE2 서버 완료 알림 · 연결";
+ }
+ void InitServer(ContextMenuStrip menu){
+  menu.Items.Add(serverMenu);
+  serverMenu.DropDownItems.Add("서버 로그 선택…",null,(s,e)=>{
+   if(busy)return;
+   selecting=true;
+   try{
+    using(var d=new OpenFileDialog{Filter="AE2 서버 로그|latest.log;fml-server-latest.log",Title="로컬 서버의 logs 폴더에서 선택"}){
+     if(d.ShowDialog()!=DialogResult.OK)return;
+     if(MessageBox.Show(this,"서버에서 CraftingLog를 켜야 합니다. 선택한 로그의 모든 AE2 완료 기록이 기존 디스코드 웹후크에 전송됩니다. Follow를 켜지 않은 자동 제작과 다른 플레이어의 제작도 포함됩니다. 연결할까요?","AE2 서버 완료 알림",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+     TrackServer(d.FileName,true);
+     Note("서버 로그 연결 · 새 Completed job for 기록부터 감지합니다.");
+    }
+   }catch{Note("서버 로그 연결 실패 · 클라이언트와 다른 서버 로그를 선택하세요.");}finally{selecting=false;}
+  });
+  serverMenu.DropDownItems.Add(serverOff);serverOff.Enabled=false;
+  serverOff.Click+=(s,e)=>{try{TrackServer("",true);}catch{Note("서버 로그 연결 해제 실패");}};
+#if !UPDATE_TEST
+  try{
+   if(File.Exists(ServerFile))TrackServer(Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(ServerFile),null,DataProtectionScope.CurrentUser)),false);
+  }catch{Note("AE2 서버 로그를 다시 선택하세요.");}
+#endif
+ }
+ Entry ServerPoll(){
+  if(serverPath=="")return null;
+  try{
+   var batch=serverReader.Read(serverPath,true);
+   if(serverWaiting){serverWaiting=false;serverMenu.Text="AE2 서버 완료 알림 · 연결";}
+   if(flags[0]!='1'){finished.Clear();return null;}
+   if(batch.Count>0){
+    if(finished.Count==0)serverDeadline=DateTime.UtcNow.AddSeconds(8);
+    finished.AddRange(batch);
+    serverMenu.Text="AE2 서버 완료 알림 · 감지 "+DateTime.Now.ToString("HH:mm:ss");
+   }
+  }catch{
+   if(!serverWaiting){serverWaiting=true;serverMenu.Text="AE2 서버 완료 알림 · 파일 대기";Note("서버 로그 연결 대기 · Follow 감시 유지");}
+  }
+  if(flags[0]!='1'){finished.Clear();return null;}
+  if(finished.Count==0||DateTime.UtcNow<serverDeadline)return null;
+  int n=finished.Count;
+  var shown=finished.GetRange(0,Math.Min(7,n));
+  finished.Clear();
+  string detail=string.Join("\n",shown.ToArray())+(n>7?"\n외 "+(n-7)+"건":"");
+  var entry=AddEntry("AE2 서버 제작 완료 · "+n+"건","server",detail);
+  entry.kind=6;return entry;
+ }
  void MonitorLog(){
+  if(serverPath!=""){finished.Clear();if(File.Exists(serverPath))serverReader.Begin(serverPath);}
   craft=new Craft();
   if(File.Exists(activePath))craft.Begin(activePath);
   watching=true;waiting=false;Lock(false);timer.Start();
@@ -1364,11 +1443,11 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
  bool liveOC;
  readonly ToolStripMenuItem ocMenu=new ToolStripMenuItem("OC 연결");
  readonly ToolStripMenuItem ocPick=new ToolStripMenuItem("gtnh-status.txt 선택…");
- readonly ToolStripMenuItem ocWarn=new ToolStripMenuItem("LSC 단계별 웹후크 경고");
+ readonly ToolStripMenuItem ocWarn=new ToolStripMenuItem("LSC 10% · 5% 경고");
  readonly ToolStripMenuItem ocOff=new ToolStripMenuItem("연결 해제");
  string OCFile{get{return Path.Combine(Path.GetDirectoryName(cfg),"oc.dat");}}
  static int Level(decimal pct,int previous){
-  return pct>=30?0:Math.Max(previous,pct<=5?3:pct<=10?2:pct<=20?1:0);
+  return pct>=30?0:Math.Max(previous,pct<=5?2:pct<=10?1:0);
  }
  void SetOC(string file,bool warn,bool write){
   if(file!=""&&(!Path.IsPathRooted(file)||file.StartsWith(@"\\")||!string.Equals(Path.GetFileName(file),"gtnh-status.txt",StringComparison.OrdinalIgnoreCase)))throw new InvalidDataException();
@@ -1392,7 +1471,7 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
      var f=new FileInfo(d.FileName);
      if(f.Length>65536)throw new InvalidDataException();
      Snapshot.Parse(File.ReadAllLines(d.FileName),f.LastWriteTimeUtc);
-     SetOC(d.FileName,true,true);Note("OC 연결 · 갱신 확인 중. LSC 20%, 10%, 5% 경고 켜짐");
+     SetOC(d.FileName,true,true);Note("OC 연결 · 갱신 확인 중. LSC 10%, 5% 경고 켜짐");
     }
    }catch{Note("OC 파일을 읽을 수 없습니다. gtnh-status.txt를 확인하세요.");}
    finally{selecting=false;}
@@ -1426,8 +1505,9 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
    int next=Level(lastOC.Percent,warningLevel);
    if(next==warningLevel)return null;
    warningLevel=next;
-   string title=new[]{"LSC · 30% 이상 회복","LSC · 20% 이하 주의","LSC · 10% 이하 경고","LSC · 5% 이하 긴급"}[next];
-   var x=AddEntry(title,"LSC",lastOC.Power());x.kind=next==0?6:5;return x;
+   if(next==0)return null;
+   string title=next==1?"LSC · 10% 이하 경고":"LSC · 5% 이하 긴급";
+   var x=AddEntry(title,"LSC",lastOC.Power());x.kind=5;return x;
   }catch{lastOC=null;liveOC=false;seenOC=DateTime.MinValue;ocMenu.Text="OC 연결 · 파일 대기";return null;}
  }
  object OCAnswer(string cmd){
@@ -1544,6 +1624,9 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
   var sb=new StringBuilder();int count=0;
   for(int i=entries.Count-1;i>=0&&count<10;i--){
    var x=entries[i];
+   if(x.source==activePath&&!powerOnly&&x.kind==6){
+    sb.AppendLine("**"+x.time.ToString("MM/dd HH:mm:ss")+"**  "+x.body+" · "+Clean(x.details));count++;continue;
+   }
    if(x.source!=activePath||x.testOnly||(powerOnly?x.kind!=1:x.item==null))continue;
    sb.AppendLine("**"+x.time.ToString("MM/dd HH:mm:ss")+"**  "+(powerOnly?Clean(x.body)+"\n"+Clean(x.details):Clean(x.item)+" × "+Clean(x.count)+" · "+Clean(x.elapsed)));count++;
   }
@@ -1628,7 +1711,7 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
  }
  async void RunBot(BotConfig b,Cancel stop){
   using(var net=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false}){Timeout=TimeSpan.FromSeconds(8)}){
-   net.DefaultRequestHeaders.UserAgent.ParseAdd("DiscordBot (https://github.com/yourhe5/GTNH-AE2-Discord, 2.0)");
+   net.DefaultRequestHeaders.UserAgent.ParseAdd("DiscordBot (https://github.com/yourhe5/GTNH-AE2-Discord, 2.1)");
    bool registered=false;
    int retry=10;
    while(!stop.IsCancellationRequested){
@@ -1686,7 +1769,7 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
    var data=Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(cfg),null,DataProtectionScope.CurrentUser)).Split('\n');
    if(data.Length>=2&&ValidHook(data[1])){activePath=data[0];activeHook=data[1];if(data.Length==3&&Regex.IsMatch(data[2],"^[01]{5}$"))flags=data[2];}
   }}catch{Note("저장된 설정을 읽지 못했습니다. 다시 입력하세요.");}
-  client.DefaultRequestHeaders.UserAgent.ParseAdd("GTNH-AE2-Discord/2.0");
+  client.DefaultRequestHeaders.UserAgent.ParseAdd("GTNH-AE2-Discord/2.1");
   Icon=new Icon(logoStream,32,32);tray.Icon=Icon;tray.Text="GTNH 제작 알림 • 대기";
   var menu=new ContextMenuStrip();
   menu.Items.Add("제작 알림 열기",null,(s,e)=>OpenSettings());
@@ -1698,7 +1781,7 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
    catch{Note("업데이트 설정 저장 실패");}
   };
   menu.Items.Add(check);
-  InitOC(menu);
+  InitOC(menu);InitServer(menu);
   menu.Items.Add(commands);commands.Click+=(s,e)=>EditBot();
 #if !UPDATE_TEST
   var botHandle=Handle; BeginInvoke(new Action(()=>{
@@ -1751,6 +1834,8 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
    try{
     var alarm=PollOC();
     if(alarm!=null){Lock(true);await Deliver(alarm);if(closing)return;}
+    var serverEntry=ServerPoll();
+    if(serverEntry!=null){Lock(true);await Deliver(serverEntry);if(closing)return;}
     var messages=craft.Read(activePath);
     if(craft.PollClosed(activePath)&&craft.Allow("W",DateTime.UtcNow))messages.Add("W");
     if(waiting){Note("로그 다시 연결됨");waiting=false;Lock(false);}
@@ -1868,14 +1953,36 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
     interaction["guild_id"]="123";
     if(Authorized(config,interaction)||Definitions().Length!=5)throw new Exception("Command scope");
     DateTime now=DateTime.UtcNow;
+    if(Craft.ServerDone("[23:21:10] [Server thread/INFO] [AE2:S]: Completed job for 100xitem.Test@24.")!="item.Test #24"||
+       Craft.ServerDone("[23:21:10] [Server thread/INFO]: Completed job for 4xitem.Test@1.")!="item.Test #1"||
+       Craft.ServerDone("[23:21:10] [Server thread/INFO]: <player> Completed job for 4xitem.Test@1.")!=null||
+       Craft.ServerDone("[23:21:10] [Server thread/INFO]: Completed job for <private>.")!="AE2 작업")throw new Exception("Server filters");
     var sampleOC=Snapshot.Parse(new[]{"GTNH2","12","1655876105372","1857600000000","4026551","27826408","750","CPU 3  Motor  ~37/100 (37%)","CPU 8  No Crafting Monitor","CPU 11  Plate  left 52","END"},now);
     if(!sampleOC.Crafts().Contains("3 / 12")||!sampleOC.Crafts().Contains("37%")||sampleOC.Percent<89||sampleOC.Percent>90||!sampleOC.Power().Contains("EU/t"))throw new Exception("OC parse");
-    if(Level(20,0)!=1||Level(10,1)!=2||Level(5,2)!=3||Level(22,3)!=3||Level(30,3)!=0)throw new Exception("OC alert");
+    if(Level(20,0)!=0||Level(10,0)!=1||Level(5,1)!=2||Level(22,2)!=2||Level(30,2)!=0)throw new Exception("OC alert");
     lastOC=sampleOC;liveOC=true;ocPath="demo";
     if(!serializer.Serialize(OCAnswer("상태")).Contains("Motor"))throw new Exception("OC status");
     sampleOC.utc=now.AddMinutes(-2);
     if(serializer.Serialize(OCAnswer("제작")).Contains("Motor"))throw new Exception("OC stale");
     lastOC=null;liveOC=false;ocPath="";
+    string fakeOC=Path.Combine(dir,"gtnh-status.txt");
+    File.WriteAllLines(fakeOC,new[]{"GTNH2","0","30","100","0","0","0","END"});
+    SetOC(fakeOC,true,false);warningLevel=2;firstOC=seenOC=File.GetLastWriteTimeUtc(fakeOC).AddSeconds(-10);
+    if(PollOC()!=null||warningLevel!=0)throw new Exception("Silent reset");
+    File.WriteAllLines(fakeOC,new[]{"GTNH2","0","20","100","0","0","0","END"});
+    firstOC=seenOC=File.GetLastWriteTimeUtc(fakeOC).AddSeconds(-10);
+    if(PollOC()!=null||warningLevel!=0)throw new Exception("Silent caution");
+    SetOC("",false,false);File.Delete(fakeOC);
+    string fakeServer=Path.Combine(dir,"fml-server-latest.log");
+    string completedLine="[23:21:10] [Server thread/INFO] [AE2:S]: Completed job for 100xitem.Test@24."+Environment.NewLine;
+    File.WriteAllText(fakeServer,completedLine);
+    TrackServer(fakeServer,false);ServerPoll();
+    if(finished.Count!=0)throw new Exception("Replayed old server jobs");
+    File.AppendAllText(fakeServer,completedLine+completedLine);
+    ServerPoll();serverDeadline=DateTime.MinValue;
+    var grouped=ServerPoll();
+    if(grouped==null||!grouped.body.Contains("2건")||!Embed(grouped,false).Contains("item.Test #24")||ServerPoll()!=null)throw new Exception("Server batch");
+    entries.Remove(grouped);TrackServer("",false);File.Delete(fakeServer);
     if(power==null||!craft.Allow(power,now)||craft.Allow(power,now)||!craft.Allow(power,now.AddSeconds(61)))throw new Exception("Power warning");
     if(!Embed(EventEntry(power),false).Contains("X=-120"))throw new Exception("Coordinates");
     if(Craft.Alert("[CHAT] <player> Power Fail")!=null||Craft.Alert("[10:10] [Client thread/INFO]: Stopping!")!="Q")throw new Exception("Event filter");
