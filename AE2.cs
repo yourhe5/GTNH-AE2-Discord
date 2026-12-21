@@ -15,7 +15,7 @@ using System.Web.Script.Serialization;
 using System.Collections.Generic;
 
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
-[assembly: System.Reflection.AssemblyVersion("2.3.0.0")]
+[assembly: System.Reflection.AssemblyVersion("2.3.1.0")]
 [assembly: System.Reflection.AssemblyTitle("GTNH 제작 알림")]
 [assembly: System.Reflection.AssemblyProduct("GTNH 제작 알림")]
 [assembly: System.Reflection.AssemblyDescription("GTNH AE2 자동 제작 완료 알림")]
@@ -137,7 +137,7 @@ public class App:Form {
  static readonly Color bg=C(0x242529),ink=C(0xeeeeef),muted=C(0xb2b4bd),green=C(0x77d69c),red=C(0xff9a94),edge=C(0x393b40),dark=C(0x1e1f22);
  readonly Font strong=new Font("Malgun Gothic",10,FontStyle.Bold),tiny=new Font("Malgun Gothic",9),caption=new Font("Malgun Gothic",11,FontStyle.Bold);
  readonly ToolTip tips=new ToolTip();
- readonly Button find=new Button(),gear=new Button(),edit=new Button();
+ readonly Button updateNow=new Button(),find=new Button(),gear=new Button(),edit=new Button();
  readonly Label state=new Label(),heading=new Label(),lamp=new Label(),hint=new Label();
  readonly TextBox query=new TextBox();
  readonly Panel prefs=new Panel(),bottom=new Panel();
@@ -964,7 +964,11 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
  }
  void ControlsUI(){
   BackColor=bg;ForeColor=ink;DoubleBuffered=true;KeyPreview=true;
-  Place(this,heading,"제작 알림",18,6,390,36);heading.Font=caption;
+  Place(this,heading,"제작 알림",18,6,332,36);heading.Font=caption;
+  Place(this,updateNow,"업데이트 확인",360,7,114,34);
+  updateNow.AccessibleName="업데이트 확인";
+  tips.SetToolTip(updateNow,"현재 버전 "+current.ToString(3)+" · 새 버전이 있으면 설치 후 자동 재시작");
+  updateNow.Click+=ManualUpdate;
   Place(this,find,"\uE721",482,7,36,34);Place(this,gear,"\uE713",524,7,36,34);
   find.Font=gear.Font=new Font("Segoe MDL2 Assets",13);find.BackColor=gear.BackColor=bg;
   find.AccessibleName="기록 검색";tips.SetToolTip(find,"기록 검색 (Ctrl+F)");
@@ -1408,9 +1412,22 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
    return string.Equals("sha256:"+BitConverter.ToString(h.ComputeHash(bytes)).Replace("-",""),digest,StringComparison.OrdinalIgnoreCase);
   }
  }
+ async void ManualUpdate(object sender,EventArgs e){
+  if(sender!=updateNow)OpenSettings();
+  if(configuring){ErrorText("설정을 저장하거나 취소한 후 다시 확인하세요.");return;}
+  if(checking||ready||closing)return;
+  Search(false);
+  await Check(true);
+ }
+ void Checking(bool active){
+  checking=active;
+  if(closing||IsDisposed)return;
+  updateNow.Enabled=!active&&!ready;
+  updateNow.Text=active?"확인 중…":"업데이트 확인";
+ }
  async Task Check(bool manual){
   if(checking||ready||closing)return;
-  checking=true;
+  Checking(true);
   try{
    using(var net=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false}){Timeout=TimeSpan.FromSeconds(30),MaxResponseContentBufferSize=5242880}){
     net.DefaultRequestHeaders.UserAgent.ParseAdd("GTNH-AE2-Discord/"+current.ToString(3));
@@ -1437,7 +1454,7 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
   }catch(FileNotFoundException){if(!closing)Note("업데이트 보류 • 실행 파일이 없거나 이동됐어요. 이동했다면 트레이에서 종료 후 새 위치에서 다시 실행하세요.");}
   catch(InvalidDataException){if(!closing)Note("업데이트 보류 • 파일 검증 실패. 기존 버전을 유지합니다.");}
   catch(Exception e){if(!closing)Note("업데이트 보류 • "+e.GetType().Name+" • 실행 경로와 권한을 확인하세요.");}
-  finally{checking=false;}
+  finally{Checking(false);}
  }
  // Discord commands run on the WinForms synchronization context, like the log reader.
  // Local, read-only OpenOS telemetry. Never execute commands from the world folder.
@@ -1830,7 +1847,7 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
   var menu=new ContextMenuStrip();
   menu.Items.Add("제작 알림 열기",null,(s,e)=>OpenSettings());
   menu.Items.Add("설정 열기",null,(s,e)=>{OpenSettings();Settings(true);});
-  menu.Items.Add("업데이트 확인",null,async(s,e)=>{OpenSettings();if(configuring){ErrorText("설정을 저장하거나 취소한 후 다시 확인하세요.");return;}Search(false);await Check(true);});
+  menu.Items.Add("업데이트 확인",null,ManualUpdate);
   check.Checked=automatic=!File.Exists(OffPath);
   check.Click+=(s,e)=>{
    try{SetUpdates(!automatic);Note(automatic?"자동 업데이트 켜짐":"자동 업데이트 꺼짐");}
@@ -2012,10 +2029,17 @@ Realized Quantum Mainframe Rack|03/286".Split('\n')){
        ValidHook("https://discord.com.example.org/api/webhooks/123/test")||
        AllowedAsset(new Uri("http://github.com/"))||AllowedAsset(new Uri("https://github.com.example.org/")))throw new Exception("Filters");
     SecurityTests(dir);
+    if(!updateNow.Visible||!updateNow.Enabled||heading.Right>updateNow.Left||updateNow.Right>find.Left)throw new Exception("Update button layout");
+    Checking(true);
+    if(updateNow.Enabled||updateNow.Text!="확인 중…")throw new Exception("Duplicate check");
+    Checking(false);
+    if(!updateNow.Enabled||updateNow.Text!="업데이트 확인")throw new Exception("Check reset");
     UpdateShortcut(exePath);
     File.WriteAllText(logPath,"history\n");
     start.PerformClick();
     if(!configuring)throw new Exception("First run");
+    updateNow.PerformClick();
+    if(checking||!configuring||!hint.Text.Contains("저장하거나"))throw new Exception("Protect edits");
     auto.Checked=true;
     path.Text=logPath;hook.Text="https://discord.com/api/webhooks/123/test";
     start.PerformClick();
