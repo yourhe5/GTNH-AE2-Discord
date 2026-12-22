@@ -17,29 +17,37 @@ function fill(x,y,w,h,col){c.fillStyle=col;c.fillRect(x+ox,y,w,h)}
 function zone(x,y,w,h,label,fn,alt){let b={x,y,w,h,label,fn,alt};marks.push(b);if(hover&&b.x==hover.x&&b.y==hover.y){fill(x,y,w,h,'#ffffff1a');c.strokeStyle='#fff6b3';c.lineWidth=1/scale;c.strokeRect(ox+x+.5/scale,y+.5/scale,w-1/scale,h-1/scale)}}
 function button(n,x,y,label,fn,active=true){sprite(255,x,y);if(typeof n=='number')sprite(n,x,y);else item(n,x,y);if(!active)fill(x,y,16,16,'#0007');zone(x,y,16,16,label,fn,()=>fn(-1))}
 function size(n){
- for(const [v,u] of [[1e9,'G'],[1e6,'M'],[1e3,'k']])if(n>=v&&(v>1000||n>=10000))return (n<10*v?(Math.floor(n*10/v)/10).toFixed(1):Math.floor(n/v))+u
+ for(const [v,u] of [[1e12,'T'],[1e9,'G'],[1e6,'M'],[1e3,'k']])if(n>=v&&(v>1000||n>=10000))return (n<10*v?(Math.floor(n*10/v)/10).toFixed(1):Math.floor(n/v))+u
  return String(n)
 }
+let list=false
+const stride=()=>list?1:cols
 function count(a,n,x,y){
- const s=n>999999999999?"999G":size(n)
- const k=scale/2
- let start=Math.round((ox+x+16)*scale)-Math.round(([...s].reduce((v,t)=>v+(t=='.'?2:6),0)-1)*k)-1
- let top=Math.round((y+33.2)*scale-7*k)
+ const s=n===0&&a.craft?'Craft':n>=1e15?'>999T':size(n),right=Math.round((ox+x+16)*scale),bottom=Math.round((y+34)*scale)
  c.save();c.resetTransform()
- for(let d=1;d>=0;d--){
-  let pos=start+d*Math.ceil(k);c.fillStyle=d?'#333c':'#fff'
-  for(const char of s){
-   const bits=font[char],w=char=='.'?1:5
-   for(let j=0;j<7;j++){let mask=parseInt(bits.slice(2*j,2*j+2),16)
-    for(let i=0;i<w;i++)if(mask&(1<<(w-i-1)))c.fillRect(Math.round(pos+i*k),top+Math.round(j*k)+d*Math.ceil(k),Math.round(pos+(i+1)*k)-Math.round(pos+i*k),Math.round((j+1)*k)-Math.round(j*k))
-   }
-   pos+=(w+1)*k
-  }
- }
+ c.font='bold '+Math.round(scale*(s.length>4?4.65:5.15))+'px Consolas, DejaVu Sans Mono, monospace'
+ c.textBaseline='middle';c.textAlign='right'
+ const w=Math.min(16*scale,Math.ceil(c.measureText(s).width+1.35*scale)),h=Math.round(5.85*scale)
+ c.fillStyle='rgba(13,17,24,.86)';c.fillRect(right-w,bottom-h,w,h)
+ c.fillStyle='#fff';c.fillText(s,right-.6*scale,bottom-h/2+.25*scale,w-scale)
  c.restore()
 }
+function line(a,i){
+ const x=9,y=18+i*18,w=cols*18-2
+ fill(x-0.5,y-.5,w+1,17.9,i%2?'#30343b':'#383e46')
+ if(!a)return
+ stockIcon(a,x,y)
+ c.save();c.beginPath();c.rect(x+ox+18,y,w-20,16);c.clip()
+ c.textBaseline='middle';c.font='bold 6.7px Arial, Noto Sans CJK KR, sans-serif';c.fillStyle='#fff'
+ let n=a.n
+ if(c.measureText(n).width>w-21){while(n.length&&c.measureText(n+'…').width>w-21)n=n.slice(0,-1);n+='…'}
+ c.fillText(n,x+ox+19,y+4.6)
+ c.fillStyle=low(a)?'#ffc278':a.t=='fluid'?'#95e2ff':'#dce9f0'
+ c.font='bold 5.65px Arial, Noto Sans CJK KR, sans-serif';c.fillText((fav.includes(a.id)?'★  ':'')+a.exact+' '+a.u+(low(a)?'   −'+fmt(goal(a)-a.v):a.craft?'   Craft':''),x+ox+19,y+12,w-21)
+ c.restore();zone(x,y,w,17,description(a),()=>detail(a),()=>toggle(a))
+}
 function stockIcon(a,x,y){
- if(a.idx<0){fill(x+2,y+2,12,10,'#405467');return}
+ if(a.idx<0){fill(x,y,16,16,'#405467');c.save();c.fillStyle='#fff';c.font='bold 7px Arial, Noto Sans CJK KR, sans-serif';c.fillText([...a.n].slice(0,2).join(''),x+ox+1,y+8,14);c.restore();return}
  texture('icons',a.idx%64*16,(a.idx>>6)*16,16,16,x,y)
 }
 function jobOf(a){return a.t=='cpu'?[a.id,a.v,a.v]:null}
@@ -52,7 +60,7 @@ function slot(a,x,y){
  if(!a){zone(x,y,16,16,'');return}
  stockIcon(a,x,y)
  const j=cpu&&jobOf(a)
- if(pin&&!cpu&&fav.includes(a.id)){fill(x,y,3,1,'#ffed7d');fill(x,y+1,2,1,'#ffdb42');fill(x,y+2,1,1,'#e7b13f')}
+ if(low(a))fill(x+13,y,3,3,"#fc7c3a");if(a.t=="fluid")fill(x,y,1,6,"#a2eaff");if(!cpu&&fav.includes(a.id)){fill(x,y,3,1,'#ffed7d');fill(x,y+1,2,1,'#ffdb42');fill(x,y+2,1,1,'#e7b13f')}
  const value=j?Math.floor(j[2]*(live?0.6:1)):a.v
  if(a.pic==null)count(a,value,x,y)
  zone(x,y,16,16,description(a),()=>detail(a),()=>toggle(a))
@@ -64,7 +72,7 @@ function filters(){
  if(reverse)result.reverse()
  if(pin&&!cpu)result.sort((a,b)=>Number(fav.includes(b.id))-Number(fav.includes(a.id)))
 }
-function limit(){return Math.max(0,Math.ceil(result.length/cols)-rows)}
+function limit(){return Math.max(0,Math.ceil(result.length/stride())-rows)}
 function paint(){
  marks=[];c.setTransform(scale,0,0,scale,0,0);c.imageSmoothingEnabled=false;c.clearRect(0,0,W,H+18)
  c.translate(0,18)
@@ -98,15 +106,16 @@ function paint(){
  tool(8,'즐겨찾기 먼저 표시 · '+(pin?'켬':'끔'),()=>{pin=!pin;cpu=false;refresh()},pin)
  texture('ref',144,396,75,54,170+add,-4)
  zone(170+add,-4,24,19,cpu?'터미널로 돌아가기':'제작 현황',()=>{cpu=!cpu;q.value='';refresh()})
-  for(let i=0;i<rows*cols;i++)slot(result[i+pos*cols],9+i%cols*18,18+Math.floor(i/cols)*18)
+ if(list){for(let i=0;i<rows;i++)line(result[i+pos],i)}else for(let i=0;i<rows*cols;i++)slot(result[i+pos*cols],9+i%cols*18,18+Math.floor(i/cols)*18)
  let x=175+add,y=18+Math.round((rows*18-17)*pos/(limit()||1))
  texture('ref',230,288,36,45,x,y)
+ buttons.forEach((b,i)=>{let on=i==5?list:cpu?i==4:view?i==3&&view==3:i==type;b.style.background=on?'#336880':'#30343a';b.setAttribute('aria-pressed',String(on));if(i==5)b.textContent=list?'격자 보기':'목록 보기'})
  $('mode').textContent=bundle.label
   $('labels').textContent=(cpu?'제작 잔여량':(view?viewNames[view]:['전체','아이템','유체'][type]))+' '+result.length+'종　·　'+(result.length?(matchMedia('(pointer:coarse)').matches?'슬롯 터치로 상세 보기':'우클릭으로 핀 지정　·　/ 검색'):'Esc로 초기화')
 }
 function refresh(){pos=0;hover=null;tip.innerHTML='';filters();paint()}
 function resize(){
- let available=innerWidth-10,vertical=Math.max(205,innerHeight-66)
+ let available=innerWidth-10,vertical=Math.max(205,innerHeight-112)
  let base=Math.max(1,Math.min(4,Math.floor(available/235),Math.floor(vertical/193)))
  if(available<620)base=Math.min(2,available/235)
  cols=style==2?Math.min(18,Math.max(10,9+Math.floor((available/base-235)/18))):9
@@ -114,7 +123,7 @@ function resize(){
  H=24+rows*18;W=235+(cols-9)*18
  let ratio=Math.min(available/W,vertical/(H+18),4)
  if(ratio>=3)ratio=Math.floor(ratio)
- scale=ratio>=3?ratio:3
+ scale=Math.max(3,Math.min(7,Math.ceil(ratio*(window.devicePixelRatio||1))))
   cv.width=W*scale;cv.height=(H+18)*scale;box.style.width=W*ratio+'px';box.style.height=(H+18)*ratio+'px'
  Object.assign(q.style,{left:(ox+83)*ratio+'px',top:23*ratio+'px',width:(84+(cols-9)*18)*ratio+'px',height:10*ratio+'px',fontSize:Math.max(14,7*ratio)+'px'})
  refresh()
@@ -125,7 +134,8 @@ function subsets(){
  pop.showModal()
 }
 function detail(a){
- $('info').innerHTML=description(a)+'<br><button id=star>'+(fav.includes(a.id)?'★ 핀 해제':'☆ 핀 지정')+'</button>'+('<form id=edit><br>목표 <input type=number min=0 max=9999999999999 required id=target value="'+goal(a)+'"> '+a.u+' <button>저장</button></form>')
+ $('info').innerHTML='<canvas id=large width=80 height=80 style="float:left;margin:0 12px 8px 0;background:#555"></canvas>'+description(a)+'<br><button id=star>'+(fav.includes(a.id)?'★ 핀 해제':'☆ 핀 지정')+'</button>'+('<form id=edit><br>목표 <input type=number min=0 max=9999999999999 required id=target value="'+Number(goal(a))+'"> '+esc(a.u)+' <button>저장</button></form>')
+ if(a.idx>=0){const g=$('large').getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(tex.icons,a.idx%64*16,(a.idx>>6)*16,16,16,0,0,80,80)}
  $('star').onclick=()=>{toggle(a);pop.close()}
  $('edit').onsubmit=e=>{e.preventDefault();goals[a.id]=+$('target').value;save();pop.close();refresh()}
  pop.showModal()
@@ -158,5 +168,24 @@ cv.onpointerleave=()=>{tip.innerHTML='';hover=null;paint()}
 cv.oncontextmenu=e=>{e.preventDefault();let b=match(...coords(e));if(b?.alt)b.alt()}
 cv.onwheel=e=>{e.preventDefault();scrollRows(Math.sign(e.deltaY))};$('close').onclick=()=>pop.close()
 $('help').onclick=()=>{$('info').innerHTML='<b>ME Terminal</b><p>PC에서 저장한 시점의 재고입니다. 슬롯을 눌러 상세 보기, 위아래로 밀어 스크롤, 망치로 제작 현황을 볼 수 있습니다. 모바일에서 변경한 목표와 핀은 화면을 닫으면 초기화됩니다.</p><small>AE2 화면 및 버튼 텍스처 · AlgorithmX2, Applied Energistics 2 및 GTNH 기여자 · <a href="https://github.com/GTNewHorizons/Applied-Energistics-2-Unofficial/tree/rv3-beta-1104-GTNH/src/main/resources/assets/appliedenergistics2/textures/guis" target="_blank" rel="noopener">원본</a> · <a href="https://creativecommons.org/licenses/by-nc-sa/3.0/" target="_blank" rel="noopener">CC BY-NC-SA 3.0</a> (배치 및 크기 조정, 동일 조건). 아이템은 GTNH 2.9.2 각 모드 제작자 및 GTNH-AE2-Discord 아이콘 자료. 개인용 화면 시안.</small>';pop.showModal()}
-async function start(){for(let n of Object.keys(assets)){let i=new Image;i.src='data:image/png;base64,'+assets[n];await i.decode();tex[n]=i}window.onresize=resize;resize()}
+const actions=['전체','아이템','유체','★','CPU','목록 보기']
+let buttons=[]
+function toolbar(){
+ if(!document.createElement)return
+ const nav=document.createElement('nav')
+ nav.style.cssText='display:flex;gap:4px;max-width:100%;margin:0 auto 8px;padding:0 5px'
+ box.before(nav)
+ buttons=actions.map((s,i)=>{
+  const b=document.createElement('button')
+  b.type='button';b.textContent=s;b.style.cssText='font:600 13px system-ui;padding:7px clamp(5px,1.7vw,13px);border:1px solid #616873;white-space:nowrap;color:white'
+  if(i===3)b.title='즐겨찾기'
+  b.onclick=()=>{
+   if(i===5){const at=pos*stride();list=!list;refresh();scrollRows(Math.floor(at/stride()));return}
+   cpu=i===4;type=i<3?i:0;view=i===3?3:0;refresh()
+  }
+  nav.append(b);return b
+ })
+ q.placeholder='검색  /';q.style.backgroundColor='#343a40'
+}
+async function start(){for(let n of Object.keys(assets)){let i=new Image;i.src='data:image/png;base64,'+assets[n];await i.decode();tex[n]=i}toolbar();window.onresize=resize;resize()}
 return start()
