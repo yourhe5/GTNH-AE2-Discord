@@ -15,7 +15,7 @@ using System.Web.Script.Serialization;
 using System.Collections.Generic;
 
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
-[assembly: System.Reflection.AssemblyVersion("2.5.2.0")]
+[assembly: System.Reflection.AssemblyVersion("2.5.3.0")]
 [assembly: System.Reflection.AssemblyTitle("GTNH 제작 알림")]
 [assembly: System.Reflection.AssemblyProduct("GTNH 제작 알림")]
 [assembly: System.Reflection.AssemblyDescription("GTNH AE2 자동 제작 완료 알림")]
@@ -3107,18 +3107,22 @@ pH Neutralized Water (Grade 4)".Split(new[]{'\r','\n'},StringSplitOptions.Remove
   if(followPath==""||healthAt>DateTime.UtcNow)return;
   healthAt=DateTime.UtcNow.AddSeconds(5);
   string newHealth="서버 응답 대기";
+  bool needsUpdate=PreviousServer()!=null;
+  repairFollow.Visible=needsUpdate;
   try{
    var f=new FileInfo(followPath+".status");
    if(f.Exists&&f.Length<=64){
     var status=File.ReadAllText(f.FullName).Trim();
+    if(status=="STARTING")newHealth="서버 시작 중";
     if(status=="ERROR")newHealth="모드 오류 · 콘솔 확인";
     if(status=="STOPPED")newHealth="서버 종료됨";
     if(status=="READY"&&f.LastWriteTimeUtc>DateTime.UtcNow.AddSeconds(-60))newHealth="서버 연결됨";
    }
   }catch(IOException){}catch(UnauthorizedAccessException){}
+  if(needsUpdate)newHealth="모드 업데이트 필요";
   if(health!=newHealth){health=newHealth;FollowLabel();}
  }
- const string FollowJar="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";
+ const string FollowJar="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";
  static byte[] QuietLog(byte[] raw){
   // Latin-1 preserves every unrelated byte including BOMs and line endings.
   var codec=Encoding.GetEncoding(28591);
@@ -3127,14 +3131,15 @@ pH Neutralized Water (Grade 4)".Split(new[]{'\r','\n'},StringSplitOptions.Remove
   if(line.Matches(text).Count!=1)throw new InvalidDataException("CraftingLog 설정을 찾지 못했습니다.");
   return codec.GetBytes(line.Replace(text,"${1}false"));
  }
- static void InstallBridge(string root,string user,bool quiet){
+ static void InstallBridge(string root,string user,bool quiet,bool upgradeOnly=false){
   if(!Regex.IsMatch(user,@"^[a-zA-Z0-9_]{1,16}\z"))throw new InvalidDataException("마인크래프트 닉네임을 확인하세요.");
   string mods=Path.Combine(root,"mods"),config=Path.Combine(root,"config");
   if(!File.Exists(Path.Combine(root,"server.properties"))||!Directory.Exists(mods)||!Directory.Exists(config))
    throw new InvalidDataException("GTNH 서버 폴더를 확인하세요.");
-  string jar=Path.Combine(mods,"LocalFollow-1.1.0.jar"),old=Path.Combine(mods,"LocalFollow-1.0.0.jar");
+  string jar=Path.Combine(mods,"LocalFollow-1.1.1.jar"),prev=Path.Combine(mods,"LocalFollow-1.1.0.jar"),old=Path.Combine(mods,"LocalFollow-1.0.0.jar");
   byte[] payload=Convert.FromBase64String(FollowJar);
   foreach(var path in Directory.GetFiles(mods,"LocalFollow*.jar")){
+   if(path==prev&&Verified(File.ReadAllBytes(path),"sha256:5c5ae06c951e049112bde4286a17c28f90a8ac3b2c91f9b5d4edcaa482588111"))continue;
    if(path==old&&Verified(File.ReadAllBytes(path),"sha256:f3a2fdfb383c142661773dfec44addfdff8ba888326666756dc5421d1514b1ae"))continue;
    if(path==jar&&Convert.ToBase64String(File.ReadAllBytes(path))==FollowJar)continue;
    throw new InvalidDataException("다른 LocalFollow 모드가 있어 설치를 멈췄습니다. 기존 파일을 확인하세요.");
@@ -3142,9 +3147,12 @@ pH Neutralized Water (Grade 4)".Split(new[]{'\r','\n'},StringSplitOptions.Remove
   string nick=Path.Combine(config,"ae2-follow-player.txt");
   string ae=Path.Combine(config,"AppliedEnergistics2","AppliedEnergistics2.cfg");
   var changes=new Dictionary<string,byte[]>();
-  if(quiet)changes.Add(ae,QuietLog(File.ReadAllBytes(ae)));
-  changes.Add(nick,Encoding.UTF8.GetBytes(user+"\r\n"));
+  if(upgradeOnly&&(!File.Exists(nick)||File.ReadAllText(nick).Trim()!=user||!File.Exists(prev)))
+   throw new InvalidDataException("서버 경로나 닉네임이 변경됐습니다. 서버 모드 설치 및 연결을 이용하세요.");
+  if(!upgradeOnly&&quiet)changes.Add(ae,QuietLog(File.ReadAllBytes(ae)));
+  if(!upgradeOnly)changes.Add(nick,Encoding.UTF8.GetBytes(user+"\r\n"));
   if(!File.Exists(jar))changes.Add(jar,payload);
+  if(File.Exists(prev))changes.Add(prev,null);
   if(File.Exists(old))changes.Add(old,null);
   var backup=Path.Combine(root,"LocalFollow-backups",DateTime.Now.ToString("yyyyMMdd-HHmmss-ffff"));
   Directory.CreateDirectory(backup);
@@ -3162,6 +3170,33 @@ pH Neutralized Water (Grade 4)".Split(new[]{'\r','\n'},StringSplitOptions.Remove
    }
    throw;
   }
+ }
+ string PreviousServer(){
+  try{
+   if(followPath=="")return null;
+   var dir=Directory.GetParent(followPath);
+   if(dir==null||dir.Parent==null||!dir.Name.Equals("logs",StringComparison.OrdinalIgnoreCase))return null;
+   var root=dir.Parent.FullName;
+   if(File.Exists(Path.Combine(root,"server.properties"))&&File.Exists(Path.Combine(root,"mods","LocalFollow-1.1.0.jar")))return root;
+  }catch{}
+  return null;
+ }
+ readonly ToolStripMenuItem repairFollow=new ToolStripMenuItem("서버 모드 업데이트 (1.1.1)");
+ void UpgradeBridge(){
+  if(busy||selecting)return;
+  selecting=true;
+  try{
+   var root=PreviousServer();
+   if(root==null){MessageBox.Show("기존 1.1.0 모드를 찾지 못했습니다. 서버 모드 설치 및 연결을 이용하세요.");return;}
+   var user=Path.GetFileNameWithoutExtension(followPath).Substring("ae2-follow-".Length);
+   if(MessageBox.Show(root+"\n\n서버를 정상 종료했나요? 기존 모드를 백업하고 1.1.1로 교체합니다. 닉네임과 설정은 유지합니다.",
+    "오프라인 Follow",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
+   InstallBridge(root,user,false,true);
+   repairFollow.Visible=false;
+   healthAt=DateTime.MinValue;health="서버 응답 대기";FollowLabel();
+   MessageBox.Show("서버 모드 교체 완료. 서버를 시작하고 앱 감시를 켠 다음 서버 연결됨을 확인하세요.","오프라인 Follow");
+  }catch(Exception ex){MessageBox.Show(ex.Message,"서버 모드 업데이트 확인");}
+  finally{selecting=false;}
  }
  void SetupBridge(){
   if(busy||selecting)return;
@@ -3210,6 +3245,7 @@ pH Neutralized Water (Grade 4)".Split(new[]{'\r','\n'},StringSplitOptions.Remove
  void FollowLabel(){
   followMenu.Text="오프라인 Follow · "+(followPath==""?"꺼짐":followWaiting?"파일 대기":health)+(journal.queue.Count==0?"":" · 대기 "+journal.queue.Count);
   followOff.Enabled=followPath!="";
+  if(followPath=="")repairFollow.Visible=false;
  }
  void SetFollow(string file,bool save){
   var reader=new Craft();
@@ -3234,10 +3270,14 @@ pH Neutralized Water (Grade 4)".Split(new[]{'\r','\n'},StringSplitOptions.Remove
    if(file=="")File.Delete(FollowSetting);else SaveJournal();
   }catch{journal=prior;dirtyFollow=false;throw;}
   offline=reader;followPath=file;followWaiting=file!=""&&!File.Exists(file);
+  repairFollow.Visible=PreviousServer()!=null;
   health="서버 응답 대기";healthAt=DateTime.MinValue;dirtyFollow=false;FollowLabel();
  }
  void InitFollow(ContextMenuStrip menu){
   menu.Items.Add(followMenu);
+  followMenu.DropDownItems.Add(repairFollow);
+  repairFollow.Visible=false;
+  repairFollow.Click+=(s,e)=>UpgradeBridge();
   followMenu.DropDownItems.Add("서버 모드 설치 및 연결",null,(s,e)=>SetupBridge());
   followMenu.DropDownItems.Add("서버 Follow 파일 선택",null,(s,e)=>{
    if(busy)return;
@@ -3269,6 +3309,10 @@ pH Neutralized Water (Grade 4)".Split(new[]{'\r','\n'},StringSplitOptions.Remove
 #if !UPDATE_TEST
   try{
    if(File.Exists(FollowSetting))SetFollow(Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(FollowSetting),null,DataProtectionScope.CurrentUser)),false);
+   if(PreviousServer()!=null){
+    repairFollow.Visible=true;health="모드 업데이트 필요";FollowLabel();
+    Note("서버 종료 후 트레이 → 오프라인 Follow → 서버 모드 업데이트 (1.1.1)");
+   }
   }catch{Note("오프라인 Follow 파일을 다시 선택하세요.");}
 #endif
  }
@@ -3665,7 +3709,7 @@ pH Neutralized Water (Grade 4)".Split(new[]{'\r','\n'},StringSplitOptions.Remove
    var data=Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(cfg),null,DataProtectionScope.CurrentUser)).Split('\n');
    if(data.Length>=2&&ValidHook(data[1])){activePath=data[0];activeHook=data[1];if(data.Length==3&&Regex.IsMatch(data[2],"^[01]{5}$"))flags=data[2];}
   }}catch{Note("저장된 설정을 읽지 못했습니다. 다시 입력하세요.");}
-  client.DefaultRequestHeaders.UserAgent.ParseAdd("GTNH-AE2-Discord/2.5.2");
+  client.DefaultRequestHeaders.UserAgent.ParseAdd("GTNH-AE2-Discord/2.5.3");
   Icon=new Icon(logoStream,32,32);tray.Icon=Icon;tray.Text="GTNH 제작 알림 • 대기";
   var menu=new ContextMenuStrip();
   menu.Items.Add("제작 알림 열기",null,(s,e)=>OpenSettings());
