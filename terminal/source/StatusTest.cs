@@ -50,6 +50,22 @@ class StatusTest{
  var flat=t.GetMethod("Flat8",(BindingFlags)60);
  var names9=new[]{"Stone","Dirt","Gravel","Obsidian","Cobblestone","Sand","Glass","Iron Ore","Diamond Ore"};
  var render=t.GetMethod("StockIcon",(BindingFlags)60);
+ int count=0;
+ foreach(var item in stock){
+  var orig=(Bitmap)flat.Invoke(obj,new object[]{item.name,16});
+  Assert(orig!=null);
+  if(!item.name.EndsWith(" Ore")&&!NativeTiles.Resolve(item).StartsWith("Block"))continue;
+  string key=Catalog10.Key(item);if(key==null)throw new Exception(item.name);
+  var raw=Catalog10.PixelsFor(key,32);
+  count++;
+  foreach(int scale in new[]{1,2,3,4,6,8}){
+   var dest=(Bitmap)render.Invoke(obj,new object[]{item,scale*16});
+   for(int y=0;y<dest.Height;y++)for(int x=0;x<dest.Width;x++)
+    if(raw[(2*y+1)/scale*32+(2*x+1)/scale]!=dest.GetPixel(x,y).ToArgb())throw new Exception(item.name);
+  }
+ }
+ Console.WriteLine("PASS catalog pixels: "+count+" blocks at six scales");
+ if(File.Exists("../r9/assets/mobile.tpl"))Assert(Mobile.Template(File.ReadAllBytes("../r9/assets/mobile.tpl"))==File.ReadAllText("assets/mobile.tpl"));
  using(var sheet=new Bitmap(1040,286))using(var g=Graphics.FromImage(sheet)){
   g.Clear(Color.FromArgb(25,26,28));
   for(int i=0;i<9;i++){
