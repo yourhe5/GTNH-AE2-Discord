@@ -14,6 +14,7 @@ using System.Diagnostics;
 using System.Threading.Tasks;
 using System.Text.RegularExpressions;
 
+[assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 public class Stock {
  public string type,name,registry,meta;
  public long count;
@@ -56,7 +57,7 @@ public class Stock {
  }
 }
 public static class Feed{
- public const string Current="0.3.0";
+ public const string Current="0.3.1";
  const string url="https://raw.githubusercontent.com/yourhe5/GTNH-AE2-Discord/terminal-stable/terminal/";
  public static string Hash(byte[] bytes){
   using(var h=System.Security.Cryptography.SHA256.Create())return BitConverter.ToString(h.ComputeHash(bytes)).Replace("-","").ToLowerInvariant();
@@ -69,17 +70,57 @@ public static class Feed{
  public static void Verify(byte[] data,string expected){
   if(data.Length<1024||data[0]!=77||data[1]!=90||Hash(data)!=expected)throw new InvalidDataException("다운로드 검증 실패");
  }
+ public static string Reason(Exception ex){
+  for(Exception e=ex;e!=null;e=e.InnerException){
+   if(e is TimeoutException||e is OperationCanceledException)return "연결 시간 초과";
+   if(e is System.Security.Authentication.AuthenticationException)return "TLS 연결 또는 인증서 확인 실패";
+   var web=e as System.Net.WebException;
+   if(web!=null)return "네트워크 오류 ("+web.Status+")";
+   var sock=e as System.Net.Sockets.SocketException;
+   if(sock!=null)return "연결 오류 ("+sock.SocketErrorCode+")";
+  }
+  return ex.GetBaseException().Message;
+ }
+ public static async Task<byte[]> Get(System.Net.Http.HttpClient c,bool verified,string hash){
+  string branch=verified?"terminal-verified":"terminal-stable";
+  string file=hash==null?"stable.txt":"METerminal.exe";
+  string stage=verified?"교차 검증":hash==null?"버전 확인":"실행 파일 다운로드";
+  string first="";
+  for(int i=0;i<2;i++){
+   string address=i==0?url.Replace("terminal-stable",branch)+file+(hash==null?"":"?v="+hash):
+    "https://api.github.com/repos/yourhe5/GTNH-AE2-Discord/contents/terminal/"+file+"?ref="+branch;
+   try{
+    using(var req=new System.Net.Http.HttpRequestMessage(System.Net.Http.HttpMethod.Get,address)){
+     if(i==1)req.Headers.Accept.ParseAdd("application/vnd.github.raw+json");
+     using(var resp=await c.SendAsync(req)){
+      if(!resp.IsSuccessStatusCode)throw new IOException("HTTP "+(int)resp.StatusCode);
+      byte[] bytes=await resp.Content.ReadAsByteArrayAsync();
+      if(hash==null&&bytes.Length>256)throw new InvalidDataException("배포 정보 크기 오류");
+      return bytes;
+     }
+    }
+   }catch(Exception e)when(e is IOException||e is System.Net.Http.HttpRequestException||e is OperationCanceledException||e is System.Net.WebException){
+    if(i==0)first=Reason(e);
+    else throw new IOException(stage+" 실패\nGitHub Raw · "+first+"\nGitHub API · "+Reason(e));
+   }
+  }
+  throw new IOException(stage);
+ }
+ public static async Task<byte[]> Check(System.Net.Http.HttpClient c){
+  string manifest=Encoding.UTF8.GetString(await Get(c,false,null)).Trim();
+  string hash=NewHash(manifest);
+  if(hash==null)return null;
+  if(Encoding.UTF8.GetString(await Get(c,true,null)).Trim()!=manifest)throw new InvalidDataException("배포 정보 불일치 · 잠시 후 다시 확인하세요.");
+  byte[] data=await Get(c,false,hash);
+  Verify(data,hash);return data;
+ }
  public static async Task<byte[]> Download(){
   using(var h=new System.Net.Http.HttpClientHandler{AllowAutoRedirect=false,UseCookies=false})
   using(var c=new System.Net.Http.HttpClient(h)){
-   c.DefaultRequestHeaders.CacheControl=new System.Net.Http.Headers.CacheControlHeaderValue{NoCache=true};c.Timeout=TimeSpan.FromSeconds(25);c.MaxResponseContentBufferSize=8388608;
+   c.DefaultRequestHeaders.CacheControl=new System.Net.Http.Headers.CacheControlHeaderValue{NoCache=true};c.Timeout=TimeSpan.FromSeconds(15);c.MaxResponseContentBufferSize=8388608;
    c.DefaultRequestHeaders.UserAgent.ParseAdd("METerminal/"+Current);
-   string manifest=(await c.GetStringAsync(url+"stable.txt")).Trim();
-   string hash=NewHash(manifest);
-   if(hash==null)return null;
-   if((await c.GetStringAsync(url.Replace("/terminal-stable/","/terminal-verified/")+"stable.txt")).Trim()!=manifest)throw new InvalidDataException("배포 정보 불일치");
-   byte[] data=await c.GetByteArrayAsync(url+"METerminal.exe?v="+hash);
-   Verify(data,hash);return data;
+   return await Check(c);
+
   }
  }
 }
@@ -185,7 +226,7 @@ class Terminal:Form{
  }
  public Terminal(){
   Directory.CreateDirectory(local);LoadIndex();
-  Text="GTNH ME Terminal   ·   0.3.0";Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+  Text="GTNH ME Terminal   ·   0.3.1";Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
   DoubleBuffered=true;KeyPreview=true;BackColor=Color.FromArgb(26,27,30);Font=new Font("Malgun Gothic",9);StartPosition=FormStartPosition.CenterScreen;
   MinimumSize=new Size(590,615);AutoScaleMode=AutoScaleMode.None;var area=Screen.PrimaryScreen.WorkingArea;ClientSize=new Size(Math.Min(950,area.Width-18),Math.Min(1035,area.Height-48));
   listMode=File.Exists(Path.Combine(local,"list.mode"));
@@ -474,6 +515,7 @@ class Terminal:Form{
  [DllImport("user32.dll")]static extern bool SetProcessDPIAware();
  [STAThread]public static void Main(string[] args){
   try{
+   System.Net.ServicePointManager.SecurityProtocol=System.Net.SecurityProtocolType.SystemDefault;
    int pid;
    if(args.Length==3&&args[0]=="--apply"&&int.TryParse(args[1],out pid)&&Regex.IsMatch(args[2],"^[0-9a-f]{32}$")){Apply(pid,args[2]);return;}
    SetProcessDPIAware();Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);Application.Run(new Terminal());}
