@@ -1,0 +1,70 @@
+using System;
+using System.Reflection;
+using System.Runtime.Serialization;
+using System.Collections.Generic;
+using System.Linq;
+using System.IO;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+class StatusTest{
+ static void Assert(bool b){if(!b)throw new Exception("test failed");}
+ static void Main(){
+ var asm=typeof(Job7).Assembly;
+ var path=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString());
+ try{
+ var dir=Bundle.Prepare(".",path,Assembly.Load(File.ReadAllBytes("full/METerminal.exe")));
+ Assert(File.Exists(dir+"/assets/frame.png")&&File.ReadAllText(dir+"/OC/me.lua").Contains("CPU7"));
+ Assert(Bundle.Prepare(".",path,asm)==dir);
+ File.Delete(dir+"/assets/frame.png");
+ Bundle.Prepare(".",path,Assembly.Load(File.ReadAllBytes("full/METerminal.exe")));
+ Assert(File.Exists(dir+"/assets/frame.png"));
+ }finally{if(Directory.Exists(path))Directory.Delete(path,true);}
+ Console.WriteLine("PASS standalone, repair, update");
+ var stock=Stock.Parse(File.ReadAllBytes("assets/demo.tsv"));
+ var a=Enumerable.Range(0,400).Select(i=>new Stock{type=i%5==0?"E":"I"}).ToList();
+ var b=a.Where(s=>s.Visible(0,0,true)).ToList();
+ foreach(var n in new[]{1,9})foreach(int r in new[]{2,8,16,21}){
+ int next=Job7.Anchor(a,b,r,n,100);Assert(b.Skip(next*n).Take(n).Contains(a.Skip(r*n).First(s=>s.type=="I")));
+ }
+ var f=new Stock{name="Acetic Anhydride",type="F",count=1527000,registry="fluid.aceticanhydride"};
+ var msg=Fluids7.Tip(f);Console.WriteLine(msg);
+ Assert(msg.Contains("200K")&&msg.Contains("Liquid")&&msg.Contains("(CH3CO)2O")&&msg.Contains("1,527,000"));
+ f.name=f.registry="xyz";Assert(!Fluids7.Tip(f).Contains("Temperature"));
+ Assert(Job7.Read(File.ReadAllText("source/fixture-me-cpu.tsv"),stock)[0].label=="alpha");
+ Assert(Job7.Read("CPU4\nCPU 1\tactiveItems\tIron\t23\nEND",stock).First(j=>j.id=="CPU 1").items.Count==1);
+ Console.WriteLine("PASS scroll, formulas, CPU4 and CPU7");
+ var t=asm.GetType("Terminal");var obj=FormatterServices.GetUninitializedObject(t);
+ GC.SuppressFinalize(obj);
+ Action<string,object> set=(key,v)=>t.GetField(key,(BindingFlags)60).SetValue(obj,v);
+ Action<string,object[]> call=(key,v)=>t.GetMethod(key,(BindingFlags)60).Invoke(obj,v);
+ set("assets","assets");set("stock",stock);set("cpuNote","Demo");
+ foreach(string key in new[]{"index","pages","images","aliases","raster","cpuIcons"})set(key,Activator.CreateInstance(t.GetField(key,(BindingFlags)60).FieldType));
+ call("LoadIndex",null);
+ set("frame",new Bitmap("assets/frame.png"));set("bar",new Bitmap("assets/thumb.png"));
+ var rows="CPU7\nCPU 7\tinfo\t\t9437184\t1472\t0\t\t0\n";
+ foreach(var x in stock.Where(s=>s.type=="C"))rows+=x.registry+"\tinfo\t\t1048576\t25\t1\t"+x.name+"\t"+x.count+"\n"+x.registry+"\tactiveItems\t"+x.name+"\t"+x.count+"\n";
+ foreach(int i in new[]{2,4,5,6,8,9,11,12})rows+="CPU "+i+"\tinfo\t\t65536\t25\t0\t\t0\n";
+ var jobs=Job7.Read(rows+"END",stock);
+ set("jobs",jobs);set("selected",jobs[1].id);set("parts7",jobs[1].items);
+ using(var bmp=new Bitmap(1000,916))using(var g=Graphics.FromImage(bmp)){
+ g.Clear(Color.FromArgb(25,26,28));g.InterpolationMode=InterpolationMode.NearestNeighbor;g.PixelOffsetMode=PixelOffsetMode.Half;
+ call("Draw7",new object[]{g});bmp.Save("status7.png",System.Drawing.Imaging.ImageFormat.Png);
+ }
+ using(var bmp=new Bitmap(584,296))using(var g=Graphics.FromImage(bmp)){
+ g.Clear(Color.FromArgb(25,26,28));g.InterpolationMode=InterpolationMode.NearestNeighbor;g.PixelOffsetMode=PixelOffsetMode.Half;
+ var frame=new Bitmap("assets/frame.png");
+ g.DrawImage(frame,new Rectangle(4,5,575,136),117,42,575,136,GraphicsUnit.Pixel);
+ call("DrawLine",new object[]{g,"iron ingot",247,35,0xffffff,1.5f});
+ using(var border=new Pen(Color.FromArgb(76,17,162),2)){
+ g.FillRectangle(new SolidBrush(Color.FromArgb(16,0,16)),124,88,336,196);
+ g.DrawRectangle(border,126,90,332,192);}
+ int line=0;
+ foreach(var v in msg.Split('\n')){
+ int rgb=new[]{0x55ffff,0xaaaaaa,0xff5555,0x55ff55,0xaaaaaa,0x5555ff}[line];
+ call("DrawLine",new object[]{g,v.TrimStart('@'),137,101+line*29,rgb,1.25f});line++;
+ }
+ bmp.Save("tip7.png",System.Drawing.Imaging.ImageFormat.Png);
+ }
+ Console.WriteLine("PASS CPU and tooltip renderer");
+ }
+}

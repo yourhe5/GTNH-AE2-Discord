@@ -71,20 +71,27 @@ local function order()
  job=status;jobAt=now
 end
 local function details()
- local result={"CPU4"}
+ local result={"CPU7"}
+ local parts={}
  for i,x in ipairs(assert(c.me_interface.getCpus())) do
+  if i>512 then break end
+  local ok,out=false,nil
+  if x.busy then ok,out=pcall(function()return x.cpu.finalOutput()end) end
+  if not ok or type(out)~="table" then out={} end
+  result[#result+1]=table.concat({"CPU "..i,"info",field(x.name),whole(x.storage or 0),whole(x.coprocessors or 0),x.busy and "1" or "0",field(out.label or out.name),whole(out.size or out.amount or 0)},"\t")
   if x.busy then
    for _,section in ipairs({"activeItems","pendingItems","storedItems"}) do
     local ok,items=pcall(function()return x.cpu[section]()end)
     if ok and type(items)=="table" then
      for j,v in ipairs(items) do
-      if j>64 or #result>=350 then break end
-      result[#result+1]=table.concat({"CPU "..i,section,field(v.label or v.name),whole(v.size or v.amount or 0)},"\t")
+      if j>128 or #parts>=1500 then break end
+      parts[#parts+1]=table.concat({"CPU "..i,section,field(v.label or v.name),whole(v.size or v.amount or 0)},"\t")
      end
     end
    end
   end
  end
+ for _,l in ipairs(parts)do result[#result+1]=l end
  result[#result+1]="END"
  put("/me-cpu.tsv",table.concat(result,"\n").."\n")
 end
