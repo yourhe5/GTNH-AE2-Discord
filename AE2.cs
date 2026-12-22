@@ -15,7 +15,7 @@ using System.Web.Script.Serialization;
 using System.Collections.Generic;
 
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
-[assembly: System.Reflection.AssemblyVersion("2.4.2.0")]
+[assembly: System.Reflection.AssemblyVersion("2.5.2.0")]
 [assembly: System.Reflection.AssemblyTitle("GTNH 제작 알림")]
 [assembly: System.Reflection.AssemblyProduct("GTNH 제작 알림")]
 [assembly: System.Reflection.AssemblyDescription("GTNH AE2 자동 제작 완료 알림")]
@@ -94,13 +94,16 @@ public class Craft {
   var f=new FileInfo(path);created=f.CreationTimeUtc;pos=f.Length;
  }
  // A server completion marker has no follower identity. Accept only client Follow chat.
- public List<string> Read(string path){
+ DateTime reconnectUntil;
+ public DateTime ReconnectUntil{get{return reconnectUntil;}}
+ public bool Reconnecting{get{return DateTime.UtcNow<reconnectUntil;}}
+ public List<string> Read(string path,bool followOnly=false){
   var list=new List<string>();
   using(var f=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete)){
    var stamp=File.GetCreationTimeUtc(path);
    if((Environment.OSVersion.Platform==PlatformID.Win32NT&&stamp!=created)||pos>f.Length){pos=0;created=stamp;}
    if(pos==f.Length)return list;
-   f.Position=pos;var buf=new byte[262144];int n=f.Read(buf,0,buf.Length);
+   f.Position=pos;var buf=new byte[followOnly?16384:262144];int n=f.Read(buf,0,buf.Length);
    if(n==0)return list;
    int last=Array.LastIndexOf(buf,(byte)10,n-1,n);
    if(last<0){if(n==buf.Length)pos+=n;return list;}
@@ -108,7 +111,10 @@ public class Craft {
    foreach(var line in Encoding.UTF8.GetString(buf,0,last+1).Split('\n')){
     if(line.Length>8192||line.Length==0)continue;
     string msg=line.Contains("[CHAT]")?Parse(line):null;
-    if(msg==null)msg=Alert(line);
+    if(followOnly&&(msg==null||!Regex.IsMatch(line,@"^\[CHAT\] Crafting of [0-9]{1,19} \* .{1,400} finished in [0-9]{2,12}:[0-5][0-9]:[0-5][0-9]\.\r?$")))continue;
+    if(msg==null&&!followOnly)msg=Alert(line);
+    if(msg=="D"||msg=="Q"||msg=="X")reconnectUntil=DateTime.MinValue;
+    if(msg=="C")reconnectUntil=DateTime.UtcNow.AddMinutes(2);
     if(msg!=null&&Allow(msg,DateTime.UtcNow))list.Add(msg);
    }
   }
@@ -146,6 +152,7 @@ public class App:Form {
  class Entry {
   public DateTime time=DateTime.Now;
   public string source; public string body,details="",payload,error;
+  public PendingFollow pending;
   public bool sending,testOnly;
   public int kind;
   public string item,count,elapsed;
@@ -2567,7 +2574,10 @@ pH Neutralized Water (Grade 4)".Split(new[]{'\r','\n'},StringSplitOptions.Remove
   feed.MouseClick+=async(s,e)=>{
    var x=RetryAt(e.Location);
    if(e.Button!=MouseButtons.Left||busy||x==null||x.error==null||!Configured)return;
-   Lock(true);try{await Deliver(x);}finally{Lock(false);}
+   Lock(true);try{
+    if(x.pending==null)await Deliver(x);
+    else if(journal.queue.Contains(x.pending)&&flags[0]=='1')await SendPending(x.pending,x);
+   }catch{Note("전송 상태 저장을 확인하세요.");}finally{Lock(false);}
   };
   Place(this,prefs,"",0,50,574,322);prefs.Visible=false;
   Place(prefs,new Label(),"GTNH 클라이언트 로그",20,11,530,27);
@@ -2615,9 +2625,15 @@ pH Neutralized Water (Grade 4)".Split(new[]{'\r','\n'},StringSplitOptions.Remove
   Lock(busy);Render();
  }
  void ErrorText(string text){hint.ForeColor=red;hint.Text=text;}
+ bool ConfirmTarget(){
+  selecting=true;
+  try{return MessageBox.Show("대기 중인 알림 "+journal.queue.Count+"건도 새 웹후크로 전송할까요?","전송 위치 변경",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)==DialogResult.Yes;}
+  finally{selecting=false;}
+ }
  void SaveSettings(){
   string url=hook.Text.Trim();
-  if(!File.Exists(path.Text)){ErrorText("클라이언트의 latest.log를 선택하세요.");return;}
+  if(path.Text.Equals(followPath,StringComparison.OrdinalIgnoreCase)||!File.Exists(path.Text)){ErrorText("클라이언트의 latest.log를 선택하세요.");return;}
+  if(journal.queue.Count>0&&activeHook!=url&&!ConfirmTarget())return;
   if(!ValidHook(url)){ErrorText("디스코드 웹후크 URL을 확인하세요.");return;}
   try{
    bool change=!string.Equals(activePath,path.Text,StringComparison.OrdinalIgnoreCase);
@@ -2651,7 +2667,7 @@ pH Neutralized Water (Grade 4)".Split(new[]{'\r','\n'},StringSplitOptions.Remove
   heading.Text=configuring?"설정":"제작 알림";
   gear.Text=configuring?"\uE72B":"\uE713";gear.AccessibleName=configuring?"돌아가기":"설정";
   tips.SetToolTip(gear,gear.AccessibleName);
-  state.Text=watching?(waiting?"로그 연결 대기":"감시 중"):Configured?"감시 중지됨":"설정 필요";
+  state.Text=watching?(waiting?(followPath!=""&&!followWaiting?"서버 파일 감시 중":"로그 연결 대기"):"감시 중"):Configured?"감시 중지됨":"설정 필요";
   lamp.ForeColor=watching?(waiting?C(0xffc46a):green):muted;
   tray.Text=DisplayName+" • "+state.Text;
   test.Text=configuring?"취소":"테스트 전송";test.Enabled=configuring||(!busy&&Configured);
@@ -3038,6 +3054,298 @@ pH Neutralized Water (Grade 4)".Split(new[]{'\r','\n'},StringSplitOptions.Remove
   ocPath=file;ocOff.Enabled=file!="";
   ocMenu.Text=file==""?"OC 연결 · 꺼짐":"OC 연결 · 확인 중";
  }
+ // Only the local server's per-player Follow file is accepted as a second input.
+ readonly ToolStripMenuItem followMenu=new ToolStripMenuItem("오프라인 Follow");
+ readonly ToolStripMenuItem followOff=new ToolStripMenuItem("연결 해제");
+ string FollowSetting{get{return Path.Combine(Path.GetDirectoryName(cfg),"follow.dat");}}
+ string followPath="";
+ Craft offline=new Craft();
+ bool followWaiting;
+ // A single atomic checkpoint contains the file cursor, unacknowledged deliveries
+ // and reconnect receipts. Never store the webhook or server chat in this file.
+ public sealed class PendingFollow {
+  public string line;
+  public int attempts;
+  public long due;
+ }
+ public sealed class FollowJournal {
+  public string file;
+  public long offset,created;
+  public List<PendingFollow> queue=new List<PendingFollow>();
+  public List<string> receipts=new List<string>();
+  public void Capture(Craft reader,List<string> lines,bool enabled){
+   if(enabled)foreach(var msg in lines)queue.Add(new PendingFollow{line=msg});
+   offset=reader.pos;created=reader.created.Ticks;
+  }
+  public PendingFollow Next(long now){
+   return queue.Find(p=>p.due<=now);
+  }
+  public void Failed(PendingFollow p,DateTime now){
+   p.attempts=Math.Min(10,p.attempts+1);
+   p.due=now.AddSeconds(Math.Min(900,15*(1<<(p.attempts-1)))).Ticks;
+  }
+ }
+ FollowJournal journal=new FollowJournal();
+ bool dirtyFollow;
+ DateTime healthAt;
+ string health="";
+ void SaveJournal(){
+  if(journal.file==null)return;
+  dirtyFollow=true;
+  byte[] data=Encoding.UTF8.GetBytes(new JavaScriptSerializer{MaxJsonLength=16777216}.Serialize(journal));
+  AtomicWrite(FollowSetting,ProtectedData.Protect(data,null,DataProtectionScope.CurrentUser));
+  dirtyFollow=false;
+ }
+ static void AtomicWrite(string file,byte[] data){
+  string tmp=file+"."+Guid.NewGuid().ToString("N")+".tmp";
+  try{
+   File.WriteAllBytes(tmp,data);
+   if(File.Exists(file))File.Replace(tmp,file,null);else File.Move(tmp,file);
+  }finally{if(File.Exists(tmp))File.Delete(tmp);}
+ }
+ void RefreshHealth(){
+  if(followPath==""||healthAt>DateTime.UtcNow)return;
+  healthAt=DateTime.UtcNow.AddSeconds(5);
+  string newHealth="서버 응답 대기";
+  try{
+   var f=new FileInfo(followPath+".status");
+   if(f.Exists&&f.Length<=64){
+    var status=File.ReadAllText(f.FullName).Trim();
+    if(status=="ERROR")newHealth="모드 오류 · 콘솔 확인";
+    if(status=="STOPPED")newHealth="서버 종료됨";
+    if(status=="READY"&&f.LastWriteTimeUtc>DateTime.UtcNow.AddSeconds(-60))newHealth="서버 연결됨";
+   }
+  }catch(IOException){}catch(UnauthorizedAccessException){}
+  if(health!=newHealth){health=newHealth;FollowLabel();}
+ }
+ const string FollowJar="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";
+ static byte[] QuietLog(byte[] raw){
+  // Latin-1 preserves every unrelated byte including BOMs and line endings.
+  var codec=Encoding.GetEncoding(28591);
+  var text=codec.GetString(raw);
+  var line=new Regex(@"(?im)^([ \t]*B:CraftingLog[ \t]*=[ \t]*)(true|false)(?=[ \t]*\r?$)");
+  if(line.Matches(text).Count!=1)throw new InvalidDataException("CraftingLog 설정을 찾지 못했습니다.");
+  return codec.GetBytes(line.Replace(text,"${1}false"));
+ }
+ static void InstallBridge(string root,string user,bool quiet){
+  if(!Regex.IsMatch(user,@"^[a-zA-Z0-9_]{1,16}\z"))throw new InvalidDataException("마인크래프트 닉네임을 확인하세요.");
+  string mods=Path.Combine(root,"mods"),config=Path.Combine(root,"config");
+  if(!File.Exists(Path.Combine(root,"server.properties"))||!Directory.Exists(mods)||!Directory.Exists(config))
+   throw new InvalidDataException("GTNH 서버 폴더를 확인하세요.");
+  string jar=Path.Combine(mods,"LocalFollow-1.1.0.jar"),old=Path.Combine(mods,"LocalFollow-1.0.0.jar");
+  byte[] payload=Convert.FromBase64String(FollowJar);
+  foreach(var path in Directory.GetFiles(mods,"LocalFollow*.jar")){
+   if(path==old&&Verified(File.ReadAllBytes(path),"sha256:f3a2fdfb383c142661773dfec44addfdff8ba888326666756dc5421d1514b1ae"))continue;
+   if(path==jar&&Convert.ToBase64String(File.ReadAllBytes(path))==FollowJar)continue;
+   throw new InvalidDataException("다른 LocalFollow 모드가 있어 설치를 멈췄습니다. 기존 파일을 확인하세요.");
+  }
+  string nick=Path.Combine(config,"ae2-follow-player.txt");
+  string ae=Path.Combine(config,"AppliedEnergistics2","AppliedEnergistics2.cfg");
+  var changes=new Dictionary<string,byte[]>();
+  if(quiet)changes.Add(ae,QuietLog(File.ReadAllBytes(ae)));
+  changes.Add(nick,Encoding.UTF8.GetBytes(user+"\r\n"));
+  if(!File.Exists(jar))changes.Add(jar,payload);
+  if(File.Exists(old))changes.Add(old,null);
+  var backup=Path.Combine(root,"LocalFollow-backups",DateTime.Now.ToString("yyyyMMdd-HHmmss-ffff"));
+  Directory.CreateDirectory(backup);
+  foreach(var pair in changes)if(File.Exists(pair.Key))File.Copy(pair.Key,Path.Combine(backup,Path.GetFileName(pair.Key)));
+  var applied=new Stack<string>();
+  try{
+   foreach(var pair in changes){
+    if(pair.Value==null)File.Delete(pair.Key);else AtomicWrite(pair.Key,pair.Value);
+    applied.Push(pair.Key);
+   }
+  }catch{
+   foreach(var target in applied){
+    var source=Path.Combine(backup,Path.GetFileName(target));
+    if(File.Exists(source))AtomicWrite(target,File.ReadAllBytes(source));else File.Delete(target);
+   }
+   throw;
+  }
+ }
+ void SetupBridge(){
+  if(busy||selecting)return;
+  selecting=true;
+  try{
+   using(var chooser=new OpenFileDialog{Filter="GTNH 서버|server.properties",Title="서버를 정상 종료한 뒤 server.properties 선택"}){
+    if(chooser.ShowDialog()!=DialogResult.OK)return;
+    string root=Path.GetDirectoryName(chooser.FileName);
+    using(var d=new Form{Text="오프라인 Follow 설치",ClientSize=new Size(454,246),Font=Font,StartPosition=FormStartPosition.CenterScreen,FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,MinimizeBox=false}){
+     var nick=new TextBox{Left=20,Top=84,Width=410,MaxLength=16};
+     var quiet=new CheckBox{Left=20,Top=122,Width=422,Height=30,Checked=true,Text="AE2 전체 제작 로그 끄기 (CraftingLog)"};
+     var stopped=new CheckBox{Left=20,Top=152,Width=415,Height=30,Text="서버를 종료했습니다. 모드 설치와 설정 변경에 동의합니다."};
+     var ok=new Button{Left=278,Top=198,Width=150,Height=34,Text="설치 및 연결",Enabled=false,DialogResult=DialogResult.OK};
+     stopped.CheckedChanged+=(s,e)=>ok.Enabled=stopped.Checked;
+     d.Controls.AddRange(new Control[]{new Label{Left=20,Top=12,Width=415,Height=45,Text=root,AutoEllipsis=true,UseMnemonic=false},
+      new Label{Left=20,Top=58,Width=410,Text="마인크래프트 닉네임 (대소문자 구분)"},nick,quiet,stopped,ok});
+     if(d.ShowDialog()!=DialogResult.OK)return;
+     string user=nick.Text.Trim();
+     if(journal.queue.Count>0)throw new InvalidDataException("대기 중인 알림을 전송하고 다시 시도하세요.");
+     InstallBridge(root,user,quiet.Checked);
+     var logs=Path.Combine(root,"logs");Directory.CreateDirectory(logs);
+     var file=Path.Combine(logs,"ae2-follow-"+user+".log");
+     if(!File.Exists(file))using(File.Create(file)){}
+     if(!file.Equals(followPath,StringComparison.OrdinalIgnoreCase))SetFollow(file,true);
+     MessageBox.Show("설치와 연결을 마쳤습니다. 서버를 시작하고 감시를 켠 뒤 트레이에서 서버 연결됨을 확인하세요.","오프라인 Follow");
+    }
+   }
+  }catch(Exception ex){MessageBox.Show(ex.Message+"\n기존 파일은 서버의 LocalFollow-backups 폴더에서 확인하세요.","설치 및 연결 확인");}
+  finally{selecting=false;}
+ }
+ List<string> replay{get{return journal.receipts;}}
+ static string ReplayKey(string msg){
+  var p=msg.Split('\n');
+  if(p.Length!=3)return msg;
+  var t=Regex.Match(p[2],@"(\d+):(\d\d):(\d\d)$");
+  if(!t.Success)return msg;
+  return p[1].TrimStart('[').Replace("] × "," × ")+"\n"+t.Value.TrimStart('0');
+ }
+ void RememberOffline(string msg){
+  if(replay.Count>=2048)replay.RemoveAt(0);
+  replay.Add(ReplayKey(msg));
+ }
+ bool Replayed(string msg){
+  return msg.StartsWith("✅")&&replay.Remove(ReplayKey(msg));
+ }
+ void FollowLabel(){
+  followMenu.Text="오프라인 Follow · "+(followPath==""?"꺼짐":followWaiting?"파일 대기":health)+(journal.queue.Count==0?"":" · 대기 "+journal.queue.Count);
+  followOff.Enabled=followPath!="";
+ }
+ void SetFollow(string file,bool save){
+  var reader=new Craft();
+  FollowJournal restored=null;
+  if(!save&&file.StartsWith("{")){
+   restored=new JavaScriptSerializer{MaxJsonLength=16777216}.Deserialize<FollowJournal>(file);
+   file=restored.file;
+  }
+  if(save&&journal.queue.Count>0)throw new InvalidDataException();
+  if(file!=""){
+   if(!Regex.IsMatch(Path.GetFileName(file),@"^ae2-follow-[a-zA-Z0-9_]{1,16}\.log\z")||
+      !Path.IsPathRooted(file)||file.StartsWith(@"\\")||file.Equals(activePath,StringComparison.OrdinalIgnoreCase))
+    throw new InvalidDataException();
+   if(restored!=null){
+    reader.pos=restored.offset;reader.created=new DateTime(restored.created,DateTimeKind.Utc);
+   }else if(save||File.Exists(file))reader.Begin(file);
+  }
+  var prior=journal;
+  journal=restored??new FollowJournal{file=file==""?null:file,offset=reader.pos,created=reader.created.Ticks};
+  if(save)try{
+   Directory.CreateDirectory(Path.GetDirectoryName(cfg));
+   if(file=="")File.Delete(FollowSetting);else SaveJournal();
+  }catch{journal=prior;dirtyFollow=false;throw;}
+  offline=reader;followPath=file;followWaiting=file!=""&&!File.Exists(file);
+  health="서버 응답 대기";healthAt=DateTime.MinValue;dirtyFollow=false;FollowLabel();
+ }
+ void InitFollow(ContextMenuStrip menu){
+  menu.Items.Add(followMenu);
+  followMenu.DropDownItems.Add("서버 모드 설치 및 연결",null,(s,e)=>SetupBridge());
+  followMenu.DropDownItems.Add("서버 Follow 파일 선택",null,(s,e)=>{
+   if(busy)return;
+   selecting=true;
+   try{
+    using(var d=new OpenFileDialog{Filter="AE2 Follow|ae2-follow-*.log",Title="서버 logs 폴더에서 본인 닉네임의 Follow 파일 선택"}){
+     if(d.ShowDialog()==DialogResult.OK){if(d.FileName.Equals(followPath,StringComparison.OrdinalIgnoreCase))return;SetFollow(d.FileName,true);Note("오프라인 Follow 파일을 연결했어요.");}
+    }
+   }catch{Note("서버 logs 폴더의 ae2-follow-닉네임.log 파일을 확인하세요.");}
+   finally{selecting=false;}
+  });
+  followMenu.DropDownItems.Add("대기 알림 관리",null,(s,e)=>{
+   if(busy||selecting)return;
+   if(journal.queue.Count==0){MessageBox.Show("전송을 기다리는 알림이 없습니다.","오프라인 Follow");return;}
+   selecting=true;
+   try{
+    var choice=MessageBox.Show("대기 중인 알림 "+journal.queue.Count+"건\n\n예  ·  재시도 대기 시간 초기화\n아니요  ·  삭제 확인으로 이동\n취소  ·  그대로 유지","오프라인 Follow",MessageBoxButtons.YesNoCancel,MessageBoxIcon.Question);
+    if(choice==DialogResult.Yes){foreach(var p in journal.queue)p.due=0;}
+    else if(choice==DialogResult.No&&MessageBox.Show("대기 중인 모든 알림을 삭제할까요? 되돌릴 수 없습니다.","삭제 확인",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)==DialogResult.Yes){
+     foreach(var x in entries)if(x.pending!=null)x.error="대기 목록에서 삭제됨";
+     journal.queue.Clear();Render();
+    }else return;
+    FollowLabel();SaveJournal();
+   }catch{Note("대기 목록 저장 실패");}finally{selecting=false;}
+  });
+  followMenu.DropDownItems.Add(followOff);
+  followOff.Click+=(s,e)=>{if(!busy)try{SetFollow("",true);}catch{Note("대기 중인 알림 또는 설정 파일 권한을 확인하세요.");}};
+  FollowLabel();
+#if !UPDATE_TEST
+  try{
+   if(File.Exists(FollowSetting))SetFollow(Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(FollowSetting),null,DataProtectionScope.CurrentUser)),false);
+  }catch{Note("오프라인 Follow 파일을 다시 선택하세요.");}
+#endif
+ }
+ List<string> ReadOffline(){
+  if(followPath=="")return new List<string>();
+  try{
+   var lines=offline.Read(followPath,true);
+   if(followWaiting){followWaiting=false;FollowLabel();}
+   return lines;
+  }catch(IOException){}catch(UnauthorizedAccessException){}
+  if(!followWaiting){followWaiting=true;FollowLabel();Note("오프라인 Follow 파일 대기 중");}
+  return new List<string>();
+ }
+ void CollectOffline(){
+  if(followPath=="")return;
+  RefreshHealth();
+  if(dirtyFollow)SaveJournal();
+  if(journal.queue.Count>=512)return;
+  long pos=offline.pos;var created=offline.created;
+  var batch=ReadOffline();
+  if(offline.pos==pos&&created==offline.created)return;
+  journal.Capture(offline,batch,flags[0]=='1');
+  SaveJournal();FollowLabel();
+ }
+ async Task SendPending(PendingFollow pending,Entry entry){
+  entry.pending=pending;
+  await Deliver(entry);
+  if(closing)return;
+  if(entry.error==null){
+   journal.queue.Remove(pending);
+   RememberOffline(pending.line);
+   entry.pending=null;
+  }else{
+   journal.Failed(pending,DateTime.UtcNow);
+   entry.error+=" · 자동 재시도 예정";
+  }
+  SaveJournal();FollowLabel();
+ }
+ DateTime clearReplayAt;
+ bool storageWarning;
+ async Task PollAlerts(){
+  bool ready=false;
+  try{CollectOffline();ready=true;storageWarning=false;}
+  catch(Exception){if(!storageWarning)Note("오프라인 알림 저장 실패 · 디스크 용량과 권한을 확인하세요.");storageWarning=true;}
+  var messages=new List<string>();
+  try{
+   messages=craft.Read(activePath);
+   if(craft.PollClosed(activePath)&&craft.Allow("W",DateTime.UtcNow))messages.Add("W");
+   if(waiting){waiting=false;Lock(false);}
+  }catch(Exception ex){
+   if(!waiting)Note("클라이언트 로그 대기 중 • "+ex.GetType().Name);
+   waiting=true;Lock(false);
+  }
+  if(clearReplayAt!=DateTime.MinValue&&(DateTime.UtcNow>=clearReplayAt||!craft.Reconnecting)){
+   clearReplayAt=DateTime.MinValue;
+   if(replay.Count!=0){replay.Clear();dirtyFollow=true;}
+  }
+  if(craft.Reconnecting)clearReplayAt=craft.ReconnectUntil;
+  var pending=ready&&flags[0]=='1'?journal.Next(DateTime.UtcNow.Ticks):null;
+  if(pending==null&&messages.Count==0)return;
+  Lock(true);
+  if(pending!=null&&!closing){
+   var existing=entries.Find(e=>e.pending==pending);
+   var x=existing??EventEntry(pending.line);
+   if(x!=null)try{await SendPending(pending,x);}catch(Exception){Note("전송 상태 저장 보류 · 다음 감시 때 다시 저장합니다.");}
+  }
+  var skipped=new HashSet<PendingFollow>();
+  foreach(var msg in messages){
+   if(closing)return;
+   if(craft.Reconnecting&&msg.StartsWith("✅")){
+    if(Replayed(msg)){dirtyFollow=true;continue;}
+    var queued=journal.queue.Find(p=>!skipped.Contains(p)&&ReplayKey(p.line)==ReplayKey(msg));
+    if(queued!=null){skipped.Add(queued);continue;}
+   }
+   var x=EventEntry(msg);if(x!=null)await Deliver(x);
+  }
+ }
  void InitOC(ContextMenuStrip menu){
   ocMenu.DropDownItems.AddRange(new ToolStripItem[]{ocPick,ocOff});menu.Items.Add(ocMenu);
   SetOC("",false);
@@ -3350,14 +3658,14 @@ pH Neutralized Water (Grade 4)".Split(new[]{'\r','\n'},StringSplitOptions.Remove
   }
  }
  public App(){
-  Font=new Font("Malgun Gothic",10);Text=DisplayName;ClientSize=new Size(574,432);
+  Font=new Font("Malgun Gothic",10);Text=DisplayName+" "+current.ToString(3);ClientSize=new Size(574,432);
   StartPosition=FormStartPosition.CenterScreen;FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
   ControlsUI();
   try{if(File.Exists(cfg)){
    var data=Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(cfg),null,DataProtectionScope.CurrentUser)).Split('\n');
    if(data.Length>=2&&ValidHook(data[1])){activePath=data[0];activeHook=data[1];if(data.Length==3&&Regex.IsMatch(data[2],"^[01]{5}$"))flags=data[2];}
   }}catch{Note("저장된 설정을 읽지 못했습니다. 다시 입력하세요.");}
-  client.DefaultRequestHeaders.UserAgent.ParseAdd("GTNH-AE2-Discord/2.3");
+  client.DefaultRequestHeaders.UserAgent.ParseAdd("GTNH-AE2-Discord/2.5.2");
   Icon=new Icon(logoStream,32,32);tray.Icon=Icon;tray.Text="GTNH 제작 알림 • 대기";
   var menu=new ContextMenuStrip();
   menu.Items.Add("제작 알림 열기",null,(s,e)=>OpenSettings());
@@ -3370,6 +3678,7 @@ pH Neutralized Water (Grade 4)".Split(new[]{'\r','\n'},StringSplitOptions.Remove
   };
   menu.Items.Add(check);
   InitOC(menu);
+  InitFollow(menu);
   menu.Items.Add(commands);commands.Click+=(s,e)=>EditBot();
 #if !UPDATE_TEST
   var botHandle=Handle; BeginInvoke(new Action(()=>{
@@ -3418,13 +3727,10 @@ pH Neutralized Water (Grade 4)".Split(new[]{'\r','\n'},StringSplitOptions.Remove
    try{MonitorLog();}catch(Exception ex){Note("로그 연결 실패 • "+ex.GetType().Name);}
   };
   timer.Tick+=async(s,e)=>{
-   if(busy)return;
+   if(busy||selecting)return;
    try{
     PollOC();
-    var messages=craft.Read(activePath);
-    if(craft.PollClosed(activePath)&&craft.Allow("W",DateTime.UtcNow))messages.Add("W");
-    if(waiting){Note("로그 다시 연결됨");waiting=false;Lock(false);}
-    if(messages.Count==0)return;Lock(true);foreach(var msg in messages){if(closing)break;var x=EventEntry(msg);if(x!=null)await Deliver(x);}
+    await PollAlerts();
    }catch(Exception ex){if(!waiting)Note("로그 대기 중 • "+ex.GetType().Name);waiting=true;Lock(false);}
    finally{if(busy)Lock(false);}
   };
@@ -3616,6 +3922,17 @@ pH Neutralized Water (Grade 4)".Split(new[]{'\r','\n'},StringSplitOptions.Remove
     var followed=followReader.Read(mixedLog);
     if(followed.Count!=2||followed[0]!=Craft.Parse(chatLine)||followed[1]!=followed[0]||followReader.Read(mixedLog).Count!=0)
      throw new Exception("Follow-only filtering");
+    string offlineTest=Path.Combine(dir,"ae2-follow-Alex.log");
+    string eventLine="[CHAT] Crafting of 64 * Circuit finished in 00:02:03.";
+    File.WriteAllLines(offlineTest,new[]{eventLine});
+    SetFollow(offlineTest,false);
+    if(ReadOffline().Count!=0)throw new Exception("Old events");
+    File.AppendAllLines(offlineTest,new[]{serverLine,"[CHAT] Power Fail!",eventLine,eventLine});
+    var offlineBatch=ReadOffline();
+    if(offlineBatch.Count!=2||ReadOffline().Count!=0)throw new Exception("Offline isolation");
+    RememberOffline(offlineBatch[0]);
+    if(!Replayed(offlineBatch[1])||Replayed(offlineBatch[1]))throw new Exception("Offline replay");
+    SetFollow("",false);File.Delete(offlineTest);
     File.Delete(mixedLog);
     if(power==null||!craft.Allow(power,now)||craft.Allow(power,now)||!craft.Allow(power,now.AddSeconds(61)))throw new Exception("Power warning");
     if(!Embed(EventEntry(power),false).Contains("X=-120"))throw new Exception("Coordinates");
