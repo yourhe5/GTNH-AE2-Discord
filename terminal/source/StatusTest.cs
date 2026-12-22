@@ -21,8 +21,15 @@ class StatusTest{
  }finally{if(Directory.Exists(path))Directory.Delete(path,true);}
  Console.WriteLine("PASS standalone, repair, update");
  var stock=Stock.Parse(File.ReadAllBytes("assets/demo.tsv"));
+ for(int mask=0;mask<8;mask++)foreach(var type in new[]{"I","F","E","C"}){
+  var v=new Stock{type=type,count=5};int flag=type=="I"?1:type=="F"?2:type=="E"?4:0;
+  bool show=flag!=0&&(flag&mask)==0;
+  Assert(v.Visible(mask,0)==show&&v.Visible(mask,2)==show&&!v.Visible(mask,1));
+  v.craft=true;Assert(v.Visible(mask,1)==show);
+ }
+ Console.WriteLine("PASS all 8 display combinations x 3 views");
  var a=Enumerable.Range(0,400).Select(i=>new Stock{type=i%5==0?"E":"I"}).ToList();
- var b=a.Where(s=>s.Visible(0,0,true)).ToList();
+ var b=a.Where(s=>s.Visible(4,0)).ToList();
  foreach(var n in new[]{1,9})foreach(int r in new[]{2,8,16,21}){
  int next=Job7.Anchor(a,b,r,n,100);Assert(b.Skip(next*n).Take(n).Contains(a.Skip(r*n).First(s=>s.type=="I")));
  }
@@ -40,6 +47,20 @@ class StatusTest{
  set("assets","assets");set("stock",stock);set("cpuNote","Demo");
  foreach(string key in new[]{"index","pages","images","aliases","raster","cpuIcons"})set(key,Activator.CreateInstance(t.GetField(key,(BindingFlags)60).FieldType));
  call("LoadIndex",null);
+ var flat=t.GetMethod("Flat8",(BindingFlags)60);
+ var src=(Bitmap)flat.Invoke(obj,new object[]{"Diamond Pickaxe",16});
+ foreach(var size in new[]{32,48,64,96,128}){
+  int k=size/16;
+  var dest=(Bitmap)flat.Invoke(obj,new object[]{"Diamond Pickaxe",size});
+  for(int y=0;y<size;y++)for(int x=0;x<size;x++)Assert(src.GetPixel(x/k,y/k)==dest.GetPixel(x,y));
+  foreach(var pix in new[]{NativeTiles.Render("BlockDrive",size),Pixels.Ore("Diamond Ore",size)}){
+   var ids=Enumerable.Range(0,pix.Length).Where(i=>pix[i]!=0).ToArray();
+   int width=ids.Max(i=>i%size)-ids.Min(i=>i%size)+1,height=ids.Last()/size-ids.First()/size+1;
+   Assert(Math.Abs(width-height)<=2);
+  }
+ }
+ if(File.Exists("../r7/assets/mobile.tpl"))Assert(Mobile.Template(File.ReadAllBytes("../r7/assets/mobile.tpl"))==File.ReadAllText("assets/mobile.tpl"));
+ Console.WriteLine("PASS sprite pixel mapping, block aspect, mobile upgrade");
  set("frame",new Bitmap("assets/frame.png"));set("bar",new Bitmap("assets/thumb.png"));
  var rows="CPU7\nCPU 7\tinfo\t\t9437184\t1472\t0\t\t0\n";
  foreach(var x in stock.Where(s=>s.type=="C"))rows+=x.registry+"\tinfo\t\t1048576\t25\t1\t"+x.name+"\t"+x.count+"\n"+x.registry+"\tactiveItems\t"+x.name+"\t"+x.count+"\n";

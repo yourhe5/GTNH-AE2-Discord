@@ -3,7 +3,7 @@ $a=[Reflection.Assembly]::Load([IO.File]::ReadAllBytes((Resolve-Path ../full/MET
 $pix=$a.GetType('Pixels',$true)
 $stock=$a.GetType('Stock',$true)
 $dataset=$stock::Parse([Text.Encoding]::UTF8.GetBytes("ME1`nE`t122`t0`tAer`tessentia:aer`t0`nF`t300`t0`tAir`tair`t0`nI`t5`t0`tEssentia Tube`tThaumcraft:pipe`t0`nF`t3`t0`tIgnis`tgasessentia.ignis`t0`nEND`t4"))
-if($dataset[0].Visible(0,0,$true) -or !$dataset[0].Visible(3,0,$false) -or !$dataset[1].Visible(2,0,$true) -or !$dataset[2].Visible(1,0,$true) -or $dataset[3].Visible(0,0,$true)){throw 'essentia filter'}
+if($dataset[0].Visible(4,0) -or !$dataset[0].Visible(3,0) -or !$dataset[1].Visible(5,0) -or !$dataset[2].Visible(6,0) -or $dataset[3].Visible(4,0)){throw 'channel visibility'}
 $tests=@('정렬 기준 · 수량','에센시아 표시 · 꺼짐','Hydrogen','저장량  312,000,000 mL','GregTech','Quantum Processor','저장량  13,931 개','Small Pile of Cosmic Neutronium Dust','저장량  9,223,372,036,854,775,807 개',('광'*520))
 foreach($s in $tests){
  foreach($c in $s.ToCharArray()){if(!$pix::Known($c)){throw "missing $c"}}
