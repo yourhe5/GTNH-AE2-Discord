@@ -48,6 +48,32 @@ class StatusTest{
  foreach(string key in new[]{"index","pages","images","aliases","raster","cpuIcons"})set(key,Activator.CreateInstance(t.GetField(key,(BindingFlags)60).FieldType));
  call("LoadIndex",null);
  var flat=t.GetMethod("Flat8",(BindingFlags)60);
+ var names9=new[]{"Stone","Dirt","Gravel","Obsidian","Cobblestone","Sand","Glass","Iron Ore","Diamond Ore"};
+ var render=t.GetMethod("StockIcon",(BindingFlags)60);
+ using(var sheet=new Bitmap(1040,286))using(var g=Graphics.FromImage(sheet)){
+  g.Clear(Color.FromArgb(25,26,28));
+  for(int i=0;i<9;i++){
+   string n=names9[i];var item=stock.First(x=>x.name==n);
+   string code=NativeTiles.Resolve(item);
+   if(i<7){
+    Assert(code=="BlockMC"+n.ToLowerInvariant());
+    var real=new Stock{registry="minecraft:"+n.ToLowerInvariant(),meta="0",type="I",name="local"};
+    Assert(NativeTiles.Resolve(real)==code);
+    real.meta="1";Assert(NativeTiles.Resolve(real)=="");
+   }
+   for(int k=0;k<2;k++){
+    int x=10+i*114,y=10+k*157;
+    g.FillRectangle(Brushes.Gray,x,y,104,104);
+    var icon=(Bitmap)render.Invoke(obj,new object[]{item,k==0?96:48});
+    Assert(icon.Width==(k==0?96:48)&&icon.Width==icon.Height);
+    g.DrawImageUnscaled(icon,x+52-icon.Width/2,y+52-icon.Height/2);
+    if(k==0)call("Label7",new object[]{g,n,x,124,105,1f,0xffffff});
+   }
+  }
+  sheet.Save("blocks9.png",System.Drawing.Imaging.ImageFormat.Png);
+ }
+ if(File.Exists("../r8/assets/mobile.tpl"))Assert(Mobile.Template(File.ReadAllBytes("../r8/assets/mobile.tpl"))==File.ReadAllText("assets/mobile.tpl"));
+ Console.WriteLine("PASS vanilla blocks, registry, variants, mobile migration");
  var src=(Bitmap)flat.Invoke(obj,new object[]{"Diamond Pickaxe",16});
  foreach(var size in new[]{32,48,64,96,128}){
   int k=size/16;

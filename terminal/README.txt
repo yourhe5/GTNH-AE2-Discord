@@ -1,4 +1,4 @@
-﻿GTNH ME Terminal 0.7.1  |  Windows 10 / 11 · .NET Framework 4.8
+﻿GTNH ME Terminal 0.7.2  |  Windows 10 / 11 · .NET Framework 4.8
 개인용 터미널 · 기본 읽기 전용 · GTNH 2.9.2
 
 첫 실행
@@ -91,3 +91,7 @@ Busy Only는 작업 중인 CPU만 보여 줍니다. Refresh는 로컬 파일을 
 예시는 가상 CPU를 사용합니다. 기존 CPU4는 작업 중인 CPU만 표시됩니다. 유휴 CPU 및 사양은 F1에서 OC 파일을 열어 새 me.lua를 설치하고 다시 실행해야 합니다.
 최종 출력 확인에 제작 모니터가 필요할 수 있습니다. OC에서 알 수 없는 진행률, 남은 시간과 일시정지 및 취소는 제공하지 않습니다.
 화학식, 온도와 상태는 GT5-Unofficial MaterialsInit 및 확인된 유체 자료를 기준으로 표시하며 실시간 온도 측정값이 아닙니다. 모르는 값은 생략합니다.
+
+0.7.2 블록 아이콘
+돌, 흙, 자갈, 모래, 흑요석, 조약돌, 유리는 Minecraft 1.7.10의 각 면 텍스처로 그립니다.
+텍스처 출처 https://github.com/InventivetalentDev/minecraft-assets/tree/1.7.10/assets/minecraft/textures/blocks
