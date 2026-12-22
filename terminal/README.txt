@@ -1,4 +1,4 @@
-﻿GTNH ME Terminal 0.4.0  |  Windows 10 / 11 · .NET Framework 4.8
+﻿GTNH ME Terminal 0.5.0  |  Windows 10 / 11 · .NET Framework 4.8
 개인용 터미널 · 기본 읽기 전용 · GTNH 2.9.2
 
 첫 실행
@@ -17,6 +17,10 @@
 https://github.com/yourhe5/GTNH-AE2-Discord/tree/terminal-stable/terminal
 
 화면과 실제 제작
+• 에센시아는 보라색 버튼으로 숨기거나 다시 표시합니다. Item Subsets에서 에센시아만 볼 수 있습니다. OC가 에센시아를 별도로 제공하지 않는 경우 이 필터에 표시할 항목도 없습니다.
+• 긴 툴팁은 자동 줄바꿈합니다. 화면 높이를 넘어가면 Shift와 휠을 함께 사용하세요.
+• 기본 글꼴은 Minecraft 1.7.10의 영문 및 한글 비트맵을 사용합니다. 목록에서 생략된 긴 이름은 슬롯 위에 마우스를 올려 보세요.
+• 지원하는 광물은 돌과 GT 광물 무늬를 합쳐 그리며 그 외에는 기존 아이콘을 사용합니다.
 • F1 또는 Item Subsets 우클릭으로 재고 연결, OC 파일, 업데이트, 사용법, 폰용 저장을 엽니다.
 • 슬롯 위에 마우스를 올리면 이름, 수량, 제작 여부 및 모드가 나옵니다. 검색은 | 로 여러 후보를 찾고 -로 단어를 제외합니다.
 • 제작 가능한 품목에서 휠 클릭 또는 재고가 0인 제작 가능 품목을 좌클릭하면 수량 창이 열립니다.
@@ -30,10 +34,7 @@ https://github.com/yourhe5/GTNH-AE2-Discord/tree/terminal-stable/terminal
 조작
 • 상단 검색창에 코뉴, 라독스, 영문 이름, @gregtech 등을 입력합니다. @는 레지스트리 이름의 앞부분으로 검색합니다. 한글 별칭은 일부만 지원합니다.
 • Ctrl+F 또는 /로 검색창을 선택합니다. 우클릭으로 검색어를 지우고 Esc로 필터를 해제합니다.
-• 아이템 클릭으로 정확한 수량과 재고 목표를 확인합니다. 목표를 0으로 저장하면 해제됩니다. 우클릭은 즐겨찾기입니다.
-• 노란 점은 즐겨찾기, 주황 점은 목표 미달입니다. 같은 레지스트리, 메타데이터, 표시명으로 구분할 수 없는 NBT 변형은 목표와 즐겨찾기를 공유합니다.
-• Item Subsets에서 전체, 아이템, 유체, 제작 가능, 즐겨찾기, 목표 미달과 제작 CPU를 선택합니다. 우측 상단 망치로도 CPU 화면을 전환합니다.
-• 왼쪽은 아이템, 유체, 핀 우선 버튼입니다. 안쪽 열은 정렬, 표시, 방향, 자동 검색, 검색어 기억, 크기입니다. 마우스 휠이나 Page Up/Down으로 스크롤합니다.
+• 왼쪽은 아이템, 유체, 에센시아 표시 전환 버튼입니다. 안쪽 열은 정렬, 표시, 방향, 자동 검색, 검색어 기억, 크기입니다. 마우스 휠이나 Page Up/Down으로 스크롤합니다.
 • 격자는 9열 × 11행입니다. 목록 보기 또는 Ctrl+L로 이름과 전체 수량을 함께 볼 수 있습니다. 크기 버튼은 창 안에서 배율을 바꿉니다. 창이 작으면 배율 차이가 적을 수 있습니다.
 
 실제 재고 연결
@@ -50,9 +51,7 @@ https://github.com/yourhe5/GTNH-AE2-Discord/tree/terminal-stable/terminal
 8. 재고 연결 후 예시 창고와 내 창고 복귀 버튼으로 전환할 수 있습니다. PC 기록은 %LOCALAPPDATA%\GTNH-ME-Terminal에 저장됩니다. 이 폴더를 지우면 기록과 설정이 초기화됩니다.
 
 폰에서 조회
-'폰용 저장'을 누르면 현재 창고 전체와 CPU, 즐겨찾기, 목표를 담은 HTML 파일이 생깁니다. 이 파일을 본인 휴대폰으로 옮기고 자바스크립트를 실행하는 브라우저에서 여세요. 메신저 자체 미리보기는 일부 기능을 막을 수 있습니다.
 저장한 시점의 복사본이므로 최신 재고는 다시 저장하세요. 앱은 데이터를 외부로 전송하지 않습니다. HTML에는 재고 정보가 포함되어 있으므로 공개 공유에 주의하세요.
-Mobile-Demo.html은 예시 데이터로 만든 체험용 파일입니다. 휴대폰에서 편집한 핀과 목표는 PC에 반영되지 않습니다.
 
 제한 및 문제 해결
 • 서버에 새 모드를 설치하지 않습니다. OC를 사용하지 않는 경우 예시 창고나 별도로 저장한 ME1 형식 파일을 볼 수 있습니다.
@@ -71,3 +70,9 @@ https://creativecommons.org/licenses/by-nc-sa/3.0/
 아이콘은 각 모드 제작자 및 GTNH-AE2-Discord의 2.9.2 아이콘 자료를 사용합니다. OC 제작 상태 부분은 해당 프로젝트의 gtnh.lua를 기반으로 합니다.
 https://github.com/yourhe5/GTNH-AE2-Discord
 https://github.com/GTNewHorizons/OpenComputers/tree/1.12.71-GTNH
+
+글자와 광물 자료
+Minecraft 1.7.10 · Mojang / Microsoft (ascii, unicode_page_ac–d7, stone)
+https://github.com/InventivetalentDev/minecraft-assets/tree/1.7.10/assets/minecraft/textures
+GTNewHorizons GT5-Unofficial · MaterialsInit, materialicons
+https://github.com/GTNewHorizons/GT5-Unofficial

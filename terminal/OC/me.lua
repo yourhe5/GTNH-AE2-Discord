@@ -92,9 +92,10 @@ end
 local function export(file,me)
   local n=0
   local function row(t,x,id)
+    if t~="C" and (x.type=="essentia" or x.stackType=="essentia" or x.isEssentia==true) then t="E" end
     local amount=tonumber(x.size or x.amount or x.count or x.stackSize)
     local label=x.label or x.displayName or x.name
-    local craft=x.isCraftable or x.craftable or x.isCraftingPattern
+    local craft=t~="E" and (x.isCraftable or x.craftable or x.isCraftingPattern)
     if not label or not amount or amount<0 then error("Invalid "..t.." record") end
     if t~="C" and amount==0 and not craft then return end
     n=n+1
@@ -110,6 +111,15 @@ local function export(file,me)
     for _,x in ipairs(assert(me.getItemsInNetwork())) do row("I",x) end
   end
   for _,x in ipairs(assert(me.getFluidsInNetwork())) do row("F",x) end
+  if me.getEssentiaInNetwork then
+    local ok,all=pcall(me.getEssentiaInNetwork)
+    if ok and type(all)=="table" then
+      for key,v in pairs(all) do
+        if type(v)=="number" then row("E",{name=tostring(key),size=v},"essentia:"..tostring(key))
+        elseif type(v)=="table" and (v.name or v.label) and (v.size or v.amount) then row("E",v) end
+      end
+    end
+  end
   for i,x in ipairs(assert(me.getCpus())) do
     if x.busy then
       local ok,out=pcall(function() return x.cpu.finalOutput() end)
