@@ -1,0 +1,544 @@
+Small Pile of Cosmic Neutronium Dust	코뉴 스몰 파일 cone Small Pile of Cosmic Neutronium
+Cosmic Neutronium Ingot	코뉴 주괴 cone
+Americium Ingot	아메리슘
+Bioware Mainframe	회로 서킷 UHV Circuit
+Raw Radox	로우 라독스
+Xenoxene	제노젠
+Neutronium Ingot	뉴트로늄
+Naquadah Dust	나콰다 가루
+Duranium Ingot	두라늄
+Tritanium Dust	트리타늄
+Electric Motor (UV)	모터 UV Electric Motor
+Crystal Mainframe	회로 서킷 ZPM Circuit
+Wetware Mainframe	회로 서킷 UV Circuit
+Quantum Star	퀀텀 스타
+Nether Star	네더 별
+Fluix Crystal	플루익스
+Pure Certus Quartz Crystal	석영
+Americium doped Wafer	실리콘 웨이퍼 Silicon Wafer
+Iridium Ingot	이리듐
+Osmium Ingot	오스뮴
+Platinum Dust	백금
+Monazite Dust	모나자이트
+Europium Ingot	유로퓸
+Tungstensteel Ingot	텅스텐강
+Copper Ingot	구리
+Iron Ingot	철
+Gold Ingot	금
+Diamond	다이아
+Redstone Dust	레드스톤
+Royal Jelly	로얄젤리
+Honey	꿀 허니
+Sulfuric Acid	황산 서퍼릭
+Phthalic Acid	프탈산
+Molten Naquadah	몰튼 나콰다
+Helium Plasma	헬륨 플라즈마
+Growth Medium	그로스 배지
+Oxygen	산소
+Hydrogen	수소
+Molten Soldering Alloy	솔더링 합금 Soldering Alloy
+Nitrobenzene	니트로벤젠
+Water	물
+Radox Gas	라독스 가스
+Aluminium Ingot	
+Titanium Ingot	
+Tungsten Ingot	
+Steel Ingot	
+Bronze Ingot	
+Chrome Ingot	
+Nickel Ingot	
+Cobalt Ingot	
+Indium Ingot	
+Tin Ingot	
+Silver Ingot	
+Palladium Ingot	
+Ruthenium Ingot	
+Rhodium Ingot	
+Niobium Ingot	
+Lead Ingot	
+Neodymium Ingot	
+Zinc Ingot	
+Europium Dust	
+Tantalum Dust	
+Thorium Dust	
+Uranium 238 Dust	
+Lanthanum Dust	
+Magnesium Dust	
+Carbon Dust	
+Graphene Dust	
+Sodium Dust	
+Lithium Dust	
+Boron Dust	
+Sulfur Dust	
+Calcium Dust	
+Phosphorus Dust	
+ME Drive	
+ME Interface	
+ME Controller	
+Crafting Co-Processing Unit	
+ME Glass Cable - Fluix	
+Logic Processor	
+Engineering Processor	
+Calculation Processor	
+Fluix Dust	
+Energy Cell	
+Wireless Crafting Terminal	
+View Cell	
+Data Orb	
+Data Stick	
+Lapotronic Energy Orb	
+Energy Cluster	
+Optical Mainframe	
+Nano Mainframe	
+Multilayer Fiber-Reinforced Circuit Board	
+SMD Resistor	
+Advanced SMD Inductor	
+Advanced SMD Capacitor	
+Advanced SMD Transistor	
+Crystal Processor	
+Quantum Processor	
+Optical Circuit Board	
+NPIC Wafer	
+Electric Motor (UHV)	
+Electric Pump (UV)	
+Robot Arm (UV)	
+Field Generator (UV)	
+Emitter (UV)	
+Sensor (UV)	
+Titanium Rotor	
+Tungstensteel Gear	
+Titanium Plate	
+Gold Plate	
+Platinum Ore	
+Uranium 238 Ore	
+Diamond Ore	
+Iron Ore	
+Copper Ore	
+Nickel Ore	
+Naquadah Ore	
+Monazite Ore	
+Osmium Ore	
+Platinum Ingot	
+Blaze Rod	
+Ender Pearl	
+Glowstone Dust	
+Obsidian	
+Coal	
+Cobblestone	
+Glass	
+Sand	
+Dirt	
+Stone	
+Gravel	
+Lapis Lazuli	
+Emerald	
+Quartz Sand	
+Red Alloy Ingot	
+Quartzite Dust	
+Carbon Rotor	
+Tungstensteel Plate	
+Titanium Screw	
+Aluminium Foil	
+Diamond Lens	
+Iron Rod	
+Gold Gear	
+Matter Manipulator MKII	
+Portable Scanner	
+Wrench	
+Screwdriver	
+Diamond Pickaxe	
+Water Bucket	
+Personal Dimension Portal	
+Nether Quartz Wrench	
+Quartzite Ore	
+Torch	
+Universal Wireless Terminal - Crafting	
+Space Elevator Motor Mk-I	스엘 우주 엘리베이터 모듈
+Space Research Module	스엘 우주 엘리베이터 모듈
+Space Mining Module Mk-III	스엘 우주 엘리베이터 모듈
+Space Elevator Internal Structure	스엘 우주 엘리베이터 모듈
+Space Assembler Module Mk-I	스엘 우주 엘리베이터 모듈
+Space Elevator Base Casing	스엘 우주 엘리베이터 모듈
+Space Mining Module Mk-II	스엘 우주 엘리베이터 모듈
+Space Elevator Motor Mk-III	스엘 우주 엘리베이터 모듈
+Space Elevator Motor Mk-V	스엘 우주 엘리베이터 모듈
+Space Elevator Motor Mk-IV	스엘 우주 엘리베이터 모듈
+Space Mining Module Mk-I	스엘 우주 엘리베이터 모듈
+Space Elevator Motor Mk-II	스엘 우주 엘리베이터 모듈
+Space Assembler Module Mk-III	스엘 우주 엘리베이터 모듈
+Space Elevator Support Structure	스엘 우주 엘리베이터 모듈
+Space Elevator Cable	스엘 우주 엘리베이터 모듈
+Space Assembler Module Mk-II	스엘 우주 엘리베이터 모듈
+Space Elevator	스엘 우주 엘리베이터 모듈
+Mining Drone Mk-VI (LuV)	스엘 채굴 드론
+Mining Drone Mk-XIII (UXV)	스엘 채굴 드론
+Mining Drone Mk-X (UEV)	스엘 채굴 드론
+Mining Drone Mk-III (HV)	스엘 채굴 드론
+Mining Drone Mk-V (IV)	스엘 채굴 드론
+Mining Drone Mk-IX (UHV)	스엘 채굴 드론
+Mining Drone Mk-II (MV)	스엘 채굴 드론
+Mining Drone Mk-VIII (UV)	스엘 채굴 드론
+Mining Drone Mk-VII (ZPM)	스엘 채굴 드론
+Mining Drone Mk-I (LV)	스엘 채굴 드론
+Mining Drone Mk-IV (EV)	스엘 채굴 드론
+Mining Drone Mk-XI (UIV)	스엘 채굴 드론
+Mining Drone Mk-XII (UMV)	스엘 채굴 드론
+Duranium Drill Tip	스엘 드릴 팁
+Iridium Drill Tip	스엘 드릴 팁
+Osmium Drill Tip	스엘 드릴 팁
+Naquadah Drill Tip	스엘 드릴 팁
+Steel Drill Tip	스엘 드릴 팁
+Diamond Drill Tip	스엘 드릴 팁
+Cosmic Neutronium Drill Tip	스엘 드릴 팁
+Neutronium Drill Tip	스엘 드릴 팁
+Tungstensteel Drill Tip	스엘 드릴 팁
+Titanium Drill Tip	스엘 드릴 팁
+Infinity Drill Tip	스엘 드릴 팁
+Trinium Drill Tip	스엘 드릴 팁
+Tier 2 Rocket	우주 로켓
+Nose Cone	우주 로켓
+Tier 7 Rocket	우주 로켓
+Tier 1 Rocket	우주 로켓
+Tier 5 Rocket	우주 로켓
+Advanced Rocket Engine	우주 로켓
+Tier 4 Rocket	우주 로켓
+Heavy Duty Nose Cone Tier 3	우주 로켓
+Rocket Engine Jet	우주 로켓
+Tier 6 Rocket	우주 로켓
+Tier 8 Rocket	우주 로켓
+Heavy Duty Rocket Fins Tier 4	우주 로켓
+Basic Rocket Engine	우주 로켓
+Tier 1 Rocket Engine	우주 로켓
+Heavy Duty Plate	우주 로켓
+Rocket Engine Base	우주 로켓
+Fusion Coil Block	핵융합 퓨전
+Compact Fusion Computer Mk-IV	핵융합 퓨전
+Bloody Ichorium Fusion Casing	핵융합 퓨전
+Compact Fusion Computer Mk-II	핵융합 퓨전
+Fusion Machine Casing Mk-IV	핵융합 퓨전
+Advanced Compact Fusion Coil	핵융합 퓨전
+Awakened Draconium Fusion Casing	핵융합 퓨전
+Naquadah Alloy Fusion Casing	핵융합 퓨전
+Compact Fusion Computer Mk-I	핵융합 퓨전
+Advanced Fusion Coil	핵융합 퓨전
+Compact Fusion Coil	핵융합 퓨전
+Chaotic Fusion Casing	핵융합 퓨전
+Draconium Fusion Casing	핵융합 퓨전
+Fusion Control Computer Mk-III	핵융합 퓨전
+Compact Fusion Coil Mk-II Prototype	핵융합 퓨전
+FusionTech Mk-IV	핵융합 퓨전
+Fusion Machine Casing Mk-II	핵융합 퓨전
+Thallium Plasma	플라즈마
+Yttrium Plasma	플라즈마
+Magnesium Plasma	플라즈마
+Meteoric Iron Plasma	플라즈마
+Krypton Plasma	플라즈마
+NULL Plasma	플라즈마
+Aluminium Plasma	플라즈마
+Curium Plasma	플라즈마
+Oriharukon Plasma	플라즈마
+Dragonblood Plasma	플라즈마
+Ytterbium Plasma	플라즈마
+Uranium 232 Plasma	플라즈마
+Carbon Plasma	플라즈마
+Hydrogen Plasma	플라즈마
+Iodine Plasma	플라즈마
+Ardite Plasma	플라즈마
+Potassium Plasma	플라즈마
+Promethium Plasma	플라즈마
+Heavy Radox	라독스 제노젠
+Super Heavy Radox	라독스 제노젠
+Cracked Radox	라독스 제노젠
+Molten Radox Polymer	라독스 제노젠
+Diluted Xenoxene	라독스 제노젠
+Light Radox	라독스 제노젠
+Radox Polymer	라독스 제노젠
+Super Light Radox	라독스 제노젠
+Long Radox Polymer Rod	라독스 제노젠
+Radox Polymer Fluid Pipe	라독스 제노젠
+Dense Radox Polymer Sheet	라독스 제노젠
+Nonuple Radox Polymer Fluid Pipe	라독스 제노젠
+Tiny Radox Polymer Fluid Pipe	라독스 제노젠
+Radox Polymer Pulp	라독스 제노젠
+Quadruple Radox Polymer Fluid Pipe	라독스 제노젠
+Radox Polymer Bolt	라독스 제노젠
+Small Radox Polymer Fluid Pipe	라독스 제노젠
+Radox Polymer Bar	라독스 제노젠
+Methane	화학 유체
+Nitric Acid	화학 유체
+Steam	화학 유체
+Acetic Acid	화학 유체
+Xenon	화학 유체
+Propene	화학 유체
+Distilled Water	화학 유체
+Diluted Acetone	화학 유체
+Benzene	화학 유체
+Nitrogen	화학 유체
+Acetone	화학 유체
+Hydrochloric Acid	화학 유체
+Argon	화학 유체
+Helium	화학 유체
+Acetic Anhydride	화학 유체
+Ammonia	화학 유체
+Ethylene	화학 유체
+Chlorine	화학 유체
+Alveary Hygroregulator	벌 양봉
+Propolis	벌 양봉
+Honeydew	벌 양봉
+Industrial Apiary	벌 양봉
+Alveary	벌 양봉
+Alveary Fan	벌 양봉
+Alveary Sieve	벌 양봉
+Honey Drop	벌 양봉
+Alveary Transmission	벌 양봉
+Pollen Cluster	벌 양봉
+Beeswax	벌 양봉
+Bee House	벌 양봉
+Genetic Waste	벌 양봉
+Apiary	벌 양봉
+Alveary Unlighting	벌 양봉
+Wax Capsule	벌 양봉
+Alveary Heater	벌 양봉
+Alveary Lighting	벌 양봉
+Mutatron	벌 양봉
+Beealyzer	벌 양봉
+Alveary Stabiliser	벌 양봉
+Apiary Refiller module	벌 양봉
+Imperial Queen	벌 여왕벌
+Diamond Queen	벌 여왕벌
+Cultivated Queen	벌 여왕벌
+Scanned Queen	벌 여왕벌
+Common Queen	벌 여왕벌
+Noble Queen	벌 여왕벌
+Meadows Queen	벌 여왕벌
+Industrious Queen	벌 여왕벌
+Majestic Queen	벌 여왕벌
+Neodymium Comb	벌 벌집 부산물
+Essentia Comb	벌 벌집 부산물
+Tainted Comb	벌 벌집 부산물
+Iron Comb	벌 벌집 부산물
+Rare Earth Comb	벌 벌집 부산물
+Lutetium Comb	벌 벌집 부산물
+Pulsating Iron Comb	벌 벌집 부산물
+Salt Comb	벌 벌집 부산물
+Cryolite Comb	벌 벌집 부산물
+Lignite Comb	벌 벌집 부산물
+Seaweed Comb	벌 벌집 부산물
+Saturn Comb	벌 벌집 부산물
+Ender Shard Comb	벌 벌집 부산물
+Callisto Ice Comb	벌 벌집 부산물
+Tceti Comb	벌 벌집 부산물
+Rune Type 1 Comb	벌 벌집 부산물
+Barnarda Comb	벌 벌집 부산물
+Astral Silver Comb	벌 벌집 부산물
+Enderium Comb	벌 벌집 부산물
+Zinc Comb	벌 벌집 부산물
+Palladium Comb	벌 벌집 부산물
+Sapphire Comb	벌 벌집 부산물
+Infinity Catalyst Comb	벌 벌집 부산물
+Americium Comb	벌 벌집 부산물
+Humanus	에센시아 사움
+Exanimis	에센시아 사움
+Vinculum	에센시아 사움
+Superbia	에센시아 사움
+Bestia	에센시아 사움
+Vacuos	에센시아 사움
+Tutamen	에센시아 사움
+Vitreus	에센시아 사움
+Infernus	에센시아 사움
+Ignis	에센시아 사움
+Aequalitas	에센시아 사움
+Motus	에센시아 사움
+Astrum	에센시아 사움
+Spiritus	에센시아 사움
+Alienis	에센시아 사움
+Ordo	에센시아 사움
+Messis	에센시아 사움
+Perditio	에센시아 사움
+Magneto	에센시아 사움
+Ira	에센시아 사움
+Sano	에센시아 사움
+Fabrico	에센시아 사움
+Radio	에센시아 사움
+Tempus	에센시아 사움
+Venenum	에센시아 사움
+Tempestas	에센시아 사움
+Gula	에센시아 사움
+Perfodio	에센시아 사움
+Corpus	에센시아 사움
+Aqua	에센시아 사움
+Volatus	에센시아 사움
+Pannus	에센시아 사움
+Mortuus	에센시아 사움
+Vesania	에센시아 사움
+Herba	에센시아 사움
+Sensus	에센시아 사움
+Machina	에센시아 사움
+Lucrum	에센시아 사움
+Aer	에센시아 사움
+Lux	에센시아 사움
+Pumice Ore	광석 원석
+Chalcopyrite Ore	광석 원석
+Saltpeter Ore	광석 원석
+Soapstone Ore	광석 원석
+Rubracium Ore	광석 원석
+Duralumin Ore	광석 원석
+Silicon Solar Grade (Poly SI) Ore	광석 원석
+Electrum Ore	광석 원석
+Europium Ore	광석 원석
+Lepidolite Ore	광석 원석
+Vyroxeres Ore	광석 원석
+Deep Iron Ore	광석 원석
+Strontium Ore	광석 원석
+Borax Ore	광석 원석
+Salt Ore	광석 원석
+Spessartine Ore	광석 원석
+Jade Ore	광석 원석
+Galena Ore	광석 원석
+Sapphire Ore	광석 원석
+Cassiterite Sand Ore	광석 원석
+Enriched Naquadah Ore	광석 원석
+Cerium Ore	광석 원석
+Ledox Ore	광석 원석
+Cobaltite Ore	광석 원석
+Powellite Ore	광석 원석
+Uvarovite Ore	광석 원석
+Raw Tengam Ore	광석 원석
+Yellow Garnet Ore	광석 원석
+Kyanite Ore	광석 원석
+Vanadium Ore	광석 원석
+Mysterious Crystal Ore	광석 원석
+Cassiterite Ore	광석 원석
+Sheldonite Ore	광석 원석
+Lithium Ore	광석 원석
+Plutonium 239 Ore	광석 원석
+Trona Ore	광석 원석
+Malachite Ore	광석 원석
+Amethyst Ore	광석 원석
+Tungsten Ore	광석 원석
+Grossular Ore	광석 원석
+Pyrope Ore	광석 원석
+Magnetite Ore	광석 원석
+PPIC Wafer	회로 웨이퍼
+UHPIC Wafer	회로 웨이퍼
+ZPIC Wafer	회로 웨이퍼
+Wafer	회로 웨이퍼
+Advanced Circuit Board	회로 웨이퍼
+Europium doped Wafer	회로 웨이퍼
+FPIC Wafer	회로 웨이퍼
+QPIC Wafer	회로 웨이퍼
+Phosphorus doped Wafer	회로 웨이퍼
+Circuit Board Crunch Ice Cream	회로 웨이퍼
+Integrated Logic Circuit	회로 웨이퍼
+Photonically Enhanced Wafer	회로 웨이퍼
+Circuit Board	회로 웨이퍼
+PIC Wafer	회로 웨이퍼
+LPIC Wafer	회로 웨이퍼
+NanoCPU Wafer	회로 웨이퍼
+SoC Wafer	회로 웨이퍼
+ULPIC Wafer	회로 웨이퍼
+QBit Wafer	회로 웨이퍼
+APIC Wafer	회로 웨이퍼
+YPIC Wafer	회로 웨이퍼
+Living Bio Wafer	회로 웨이퍼
+ME Dense Covered Cable - Pink	AE2 저장 셀
+ME Dense Covered Cable - Red	AE2 저장 셀
+ME Smart Cable - Pink	AE2 저장 셀
+ME Storage Bus	AE2 저장 셀
+ME Dense Smart Cable - Blue	AE2 저장 셀
+ME Smart Cable - Lime	AE2 저장 셀
+ME Dense Smart Cable - Light Gray	AE2 저장 셀
+ME Storage Monitor	AE2 저장 셀
+Artificial Universe ME Storage Cell	AE2 저장 셀
+Block Container ME Storage Cell	AE2 저장 셀
+ME Dense Covered Cable - Fluix	AE2 저장 셀
+ME Smart Cable - Black	AE2 저장 셀
+ME Dense Smart Cable - Light Blue	AE2 저장 셀
+ME Smart Cable - Light Gray	AE2 저장 셀
+ME Dense Smart Cable - Gray	AE2 저장 셀
+ME Dense Covered Cable - Cyan	AE2 저장 셀
+ME Pattern Terminal	AE2 저장 셀
+ME Smart Cable - Cyan	AE2 저장 셀
+Quantum ME Storage Cell	AE2 저장 셀
+ME Storage Reshuffle	AE2 저장 셀
+ME Dense Smart Cable - Black	AE2 저장 셀
+ME Smart Cable - Brown	AE2 저장 셀
+ME Dense Covered Cable - Brown	AE2 저장 셀
+ME Smart Cable - Yellow	AE2 저장 셀
+Huge Extended Mega Ultimate Voltage Battery Buffer	기계 발전
+Mega Alloy Blast Smelter	기계 발전
+Extended Mega Ultimate Voltage Battery Buffer	기계 발전
+Elite Chemical Reactor II	기계 발전
+Distillation Tower	기계 발전
+Vacuum Freezer	기계 발전
+Extended Mega Ultimate Voltage Hi-Amp Transformer	기계 발전
+Assembly Line	기계 발전
+Mega Distillation Tower	기계 발전
+Extended Mega Ultimate Voltage Transformer	기계 발전
+Basic Chemical Reactor	기계 발전
+Large Mega Ultimate Voltage Battery Buffer	기계 발전
+Advanced Assembly Line	기계 발전
+Large Chemical Reactor	기계 발전
+Mega Oil Cracker	기계 발전
+Large Extended Mega Ultimate Voltage Battery Buffer	기계 발전
+Wireless Assembly Line Reception Connector	기계 발전
+Advanced Chemical Reactor III	기계 발전
+Large Heat Exchanger	기계 발전
+Extended Mega Ultimate Voltage Buck Converter	기계 발전
+Cloud Computation Server Hatch	기계 발전
+Small Extended Mega Ultimate Voltage Battery Buffer	기계 발전
+Nano Forge	기계 발전
+Extended Mega Ultimate Voltage Power Transformer	기계 발전
+Cloud Computation Client Hatch	기계 발전
+Neutronium Bolt	가공 부품
+Tungstensteel Bolt	가공 부품
+Awakened Draconium Bolt	가공 부품
+Duranium Bolt	가공 부품
+Europium Rod	가공 부품
+Osmium Bolt	가공 부품
+Iridium Bolt	가공 부품
+Tritanium Bolt	가공 부품
+Naquadah Bolt	가공 부품
+Infinity Bolt	가공 부품
+Americium Screw	가공 부품
+Duranium Rod	가공 부품
+Infinity Plate	가공 부품
+Awakened Draconium Ring	가공 부품
+Infinity Ring	가공 부품
+Tritanium Foil	가공 부품
+Duranium Foil	가공 부품
+Europium Bolt	가공 부품
+Europium Screw	가공 부품
+Awakened Draconium Foil	가공 부품
+Osmium Screw	가공 부품
+Tritanium Plate	가공 부품
+Tungstensteel Screw	가공 부품
+Europium Foil	가공 부품
+Americium Bolt	가공 부품
+Infinity Rotor	가공 부품
+Iridium Rotor	가공 부품
+Tungstensteel Rotor	가공 부품
+Tungstensteel Rod	가공 부품
+Americium Rod	가공 부품
+Infinity Rod	가공 부품
+Naquadah Ring	가공 부품
+Naquadah Foil	가공 부품
+Hot Melodic Alloy Ingot	주괴 금속
+Hot Neutronium Ingot	주괴 금속
+Hot Superconductor Base UIV Ingot	주괴 금속
+Hot Ultimet Ingot	주괴 금속
+Hot Enhanced Galgadorian Ingot	주괴 금속
+Hot Mithril Ingot	주괴 금속
+Naquadah Ingot	주괴 금속
+Infinity Ingot	주괴 금속
+Hot Awakened Draconium Ingot	주괴 금속
+Hot Alduorite Ingot	주괴 금속
+Hot Ichorium Ingot	주괴 금속
+Hot Superconductor Base UHV Ingot	주괴 금속
+Hot Erbium Ingot	주괴 금속
+Hot White Dwarf Matter Ingot	주괴 금속
+Hot Eternity Ingot	주괴 금속
+Trinium Ingot	주괴 금속
+Hot Trinium Ingot	주괴 금속
+Hot Naquadah Ingot	주괴 금속
+Hot Superconductor Base IV Ingot	주괴 금속

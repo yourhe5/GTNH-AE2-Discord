@@ -1,0 +1,550 @@
+ME1
+I	312800	0	Small Pile of Cosmic Neutronium Dust	Avaritia:demo	0
+I	864	1	Cosmic Neutronium Ingot	Avaritia:demo	1
+I	154220	0	Americium Ingot	GregTech:demo	2
+I	628	1	Bioware Mainframe	GregTech:demo	3
+F	2840000	0	Raw Radox	GregTech:demo	4
+F	469800	0	Xenoxene	GregTech:demo	5
+I	26804	0	Neutronium Ingot	GregTech:demo	6
+I	284502	0	Naquadah Dust	GregTech:demo	7
+I	90625	0	Duranium Ingot	GregTech:demo	8
+I	48316	0	Tritanium Dust	GregTech:demo	9
+I	240	1	Electric Motor (UV)	GregTech:demo	10
+I	4810	1	Crystal Mainframe	GregTech:demo	11
+I	1764	1	Wetware Mainframe	GregTech:demo	12
+I	1704	0	Quantum Star	GregTech:demo	13
+I	33692	0	Nether Star	Minecraft:demo	14
+I	156825	0	Fluix Crystal	AE2:demo	15
+I	814999	0	Pure Certus Quartz Crystal	AE2:demo	16
+I	82071	1	Americium doped Wafer	GregTech:demo	17
+I	139716	0	Iridium Ingot	GregTech:demo	18
+I	71268	1	Osmium Ingot	GregTech:demo	19
+I	47111	0	Platinum Dust	GregTech:demo	20
+I	428864	1	Monazite Dust	GregTech:demo	21
+I	62920	0	Europium Ingot	GregTech:demo	22
+I	319522	0	Tungstensteel Ingot	GregTech:demo	23
+I	12468720	0	Copper Ingot	GregTech:demo	24
+I	18110240	1	Iron Ingot	GregTech:demo	25
+I	4092300	0	Gold Ingot	GregTech:demo	26
+I	957040	1	Diamond	Minecraft:demo	27
+I	27405690	0	Redstone Dust	Minecraft:demo	28
+I	106421	0	Royal Jelly	Forestry:demo	29
+F	8540000	0	Honey	Forestry:demo	30
+F	12684000	0	Sulfuric Acid	GregTech:demo	31
+F	1567000	0	Phthalic Acid	GregTech:demo	32
+F	2050000	0	Molten Naquadah	GregTech:demo	33
+F	8320000	0	Helium Plasma	GregTech:demo	34
+F	624000	0	Growth Medium	GregTech:demo	35
+F	138420000	0	Oxygen	GregTech:demo	36
+F	312000000	0	Hydrogen	GregTech:demo	37
+F	24864000	0	Molten Soldering Alloy	GregTech:demo	38
+F	2460000	0	Nitrobenzene	GregTech:demo	39
+F	1480000000	0	Water	Minecraft:demo	40
+F	450000	0	Radox Gas	GregTech:demo	41
+I	6845200	0	Aluminium Ingot	GregTech:demo	42
+I	3422600	0	Titanium Ingot	GregTech:demo	43
+I	2281733	0	Tungsten Ingot	GregTech:demo	44
+I	1711300	0	Steel Ingot	GregTech:demo	45
+I	1369040	0	Bronze Ingot	GregTech:demo	46
+I	1140866	0	Chrome Ingot	GregTech:demo	47
+I	977885	0	Nickel Ingot	GregTech:demo	48
+I	855650	0	Cobalt Ingot	GregTech:demo	49
+I	760577	0	Indium Ingot	GregTech:demo	50
+I	684520	0	Tin Ingot	GregTech:demo	51
+I	622290	0	Silver Ingot	GregTech:demo	52
+I	570433	0	Palladium Ingot	GregTech:demo	53
+I	526553	0	Ruthenium Ingot	GregTech:demo	54
+I	488942	0	Rhodium Ingot	GregTech:demo	55
+I	456346	0	Niobium Ingot	GregTech:demo	56
+I	427825	0	Lead Ingot	GregTech:demo	57
+I	402658	0	Neodymium Ingot	GregTech:demo	58
+I	380288	0	Zinc Ingot	GregTech:demo	59
+I	360273	0	Europium Dust	GregTech:demo	60
+I	342260	0	Tantalum Dust	GregTech:demo	61
+I	325961	0	Thorium Dust	GregTech:demo	62
+I	311145	0	Uranium 238 Dust	GregTech:demo	63
+I	297617	0	Lanthanum Dust	GregTech:demo	64
+I	285216	0	Magnesium Dust	GregTech:demo	65
+I	273808	0	Carbon Dust	GregTech:demo	66
+I	263276	0	Graphene Dust	GregTech:demo	67
+I	253525	0	Sodium Dust	GregTech:demo	68
+I	244471	0	Lithium Dust	GregTech:demo	69
+I	236041	0	Boron Dust	GregTech:demo	70
+I	228173	0	Sulfur Dust	GregTech:demo	71
+I	220812	0	Calcium Dust	GregTech:demo	72
+I	213912	0	Phosphorus Dust	GregTech:demo	73
+I	41793	1	ME Drive	AE2:demo	74
+I	20896	1	ME Interface	AE2:demo	75
+I	13931	1	ME Controller	AE2:demo	76
+I	10448	1	Crafting Co-Processing Unit	AE2:demo	77
+I	8358	1	ME Glass Cable - Fluix	AE2:demo	78
+I	6965	1	Logic Processor	AE2:demo	79
+I	5970	1	Engineering Processor	AE2:demo	80
+I	5224	1	Calculation Processor	AE2:demo	81
+I	4643	0	Fluix Dust	AE2:demo	82
+I	4179	0	Energy Cell	AE2:demo	83
+I	3799	1	Wireless Crafting Terminal	AE2:demo	84
+I	41793	0	View Cell	AE2:demo	85
+I	20896	1	Data Orb	GregTech:demo	86
+I	13931	1	Data Stick	GregTech:demo	87
+I	10448	1	Lapotronic Energy Orb	GregTech:demo	88
+I	8358	0	Energy Cluster	GregTech:demo	89
+I	6965	0	Optical Mainframe	GregTech:demo	90
+I	5970	1	Nano Mainframe	GregTech:demo	91
+I	5224	1	Multilayer Fiber-Reinforced Circuit Board	GregTech:demo	92
+I	4643	1	SMD Resistor	GregTech:demo	93
+I	4179	1	Advanced SMD Inductor	GregTech:demo	94
+I	3799	1	Advanced SMD Capacitor	GregTech:demo	95
+I	41793	1	Advanced SMD Transistor	GregTech:demo	96
+I	20896	1	Crystal Processor	GregTech:demo	97
+I	13931	0	Quantum Processor	GregTech:demo	98
+I	10448	0	Optical Circuit Board	GregTech:demo	99
+I	8358	1	NPIC Wafer	GregTech:demo	100
+I	6965	1	Electric Motor (UHV)	GregTech:demo	101
+I	5970	1	Electric Pump (UV)	GregTech:demo	102
+I	5224	1	Robot Arm (UV)	GregTech:demo	103
+I	4643	1	Field Generator (UV)	GregTech:demo	104
+I	4179	1	Emitter (UV)	GregTech:demo	105
+I	3799	1	Sensor (UV)	GregTech:demo	106
+I	41793	0	Titanium Rotor	GregTech:demo	107
+I	20896	0	Tungstensteel Gear	GregTech:demo	108
+I	13931	0	Titanium Plate	GregTech:demo	109
+I	10448	0	Gold Plate	GregTech:demo	110
+I	2646700	0	Platinum Ore	GregTech:demo	111
+I	2268600	0	Uranium 238 Ore	GregTech:demo	112
+I	1985120	0	Diamond Ore	GregTech:demo	113
+I	1764340	0	Iron Ore	GregTech:demo	114
+I	1588020	0	Copper Ore	GregTech:demo	115
+I	1443620	0	Nickel Ore	GregTech:demo	116
+I	15881340	0	Naquadah Ore	GregTech:demo	117
+I	7940480	0	Monazite Ore	GregTech:demo	118
+I	5293780	0	Osmium Ore	GregTech:demo	119
+I	3970240	0	Platinum Ingot	GregTech:demo	120
+I	3176040	0	Blaze Rod	Minecraft:demo	121
+I	2646700	0	Ender Pearl	Minecraft:demo	122
+I	2268600	0	Glowstone Dust	Minecraft:demo	123
+I	1985120	0	Obsidian	Minecraft:demo	124
+I	1764340	0	Coal	Minecraft:demo	125
+I	1588020	0	Cobblestone	Minecraft:demo	126
+I	1443620	0	Glass	Minecraft:demo	127
+I	15881340	0	Sand	Minecraft:demo	128
+I	7940480	0	Dirt	Minecraft:demo	129
+I	5293780	0	Stone	Minecraft:demo	130
+I	3970240	0	Gravel	Minecraft:demo	131
+I	3176040	0	Lapis Lazuli	Minecraft:demo	132
+I	2646700	0	Emerald	Minecraft:demo	133
+I	2268600	0	Quartz Sand	GregTech:demo	134
+I	1985120	0	Red Alloy Ingot	GregTech:demo	135
+I	1764340	0	Quartzite Dust	GregTech:demo	136
+I	1588020	0	Carbon Rotor	GregTech:demo	137
+I	1443620	0	Tungstensteel Plate	GregTech:demo	138
+I	15881340	0	Titanium Screw	GregTech:demo	139
+I	7940480	0	Aluminium Foil	GregTech:demo	140
+I	5293780	0	Diamond Lens	GregTech:demo	141
+I	3970240	0	Iron Rod	GregTech:demo	142
+I	3176040	0	Gold Gear	GregTech:demo	143
+I	1	0	Matter Manipulator MKII	GregTech:demo	144
+I	1	0	Portable Scanner	GregTech:demo	145
+I	1	0	Wrench	GregTech:demo	146
+I	1	0	Screwdriver	GregTech:demo	147
+I	1	0	Diamond Pickaxe	GregTech:demo	148
+I	1	0	Water Bucket	GregTech:demo	149
+I	1	0	Personal Dimension Portal	GregTech:demo	150
+I	1	0	Nether Quartz Wrench	GregTech:demo	151
+I	1	0	Quartzite Ore	GregTech:demo	152
+I	1	0	Torch	GregTech:demo	153
+I	1	0	Universal Wireless Terminal - Crafting	GregTech:demo	154
+I	89	1	Space Elevator Motor Mk-I	gtnhintergalactic:gt.blockcasingsSEMotor	0
+I	47	0	Space Research Module	gregtech:gt.blockmachines	14013
+I	5	1	Space Mining Module Mk-III	gregtech:gt.blockmachines	14009
+I	9	1	Space Elevator Internal Structure	gtnhintergalactic:gt.blockcasingsSE	2
+I	18	0	Space Assembler Module Mk-I	gregtech:gt.blockmachines	14004
+I	57	0	Space Elevator Base Casing	gtnhintergalactic:gt.blockcasingsSE	0
+I	1	1	Space Mining Module Mk-II	gregtech:gt.blockmachines	14008
+I	19	1	Space Elevator Motor Mk-III	gtnhintergalactic:gt.blockcasingsSEMotor	2
+I	12	1	Space Elevator Motor Mk-V	gtnhintergalactic:gt.blockcasingsSEMotor	4
+I	32	1	Space Elevator Motor Mk-IV	gtnhintergalactic:gt.blockcasingsSEMotor	3
+I	36	1	Space Mining Module Mk-I	gregtech:gt.blockmachines	14007
+I	23	1	Space Elevator Motor Mk-II	gtnhintergalactic:gt.blockcasingsSEMotor	1
+I	58	1	Space Assembler Module Mk-III	gregtech:gt.blockmachines	14006
+I	73	0	Space Elevator Support Structure	gtnhintergalactic:gt.blockcasingsSE	1
+I	58	0	Space Elevator Cable	gtnhintergalactic:spaceelevatorcable	0
+I	17	0	Space Assembler Module Mk-II	gregtech:gt.blockmachines	14005
+I	74	1	Space Elevator	gregtech:gt.blockmachines	14003
+I	2	0	Mining Drone Mk-VI (LuV)	gtnhintergalactic:item.MiningDrone	5
+I	2442	0	Mining Drone Mk-XIII (UXV)	gtnhintergalactic:item.MiningDrone	12
+I	2574	1	Mining Drone Mk-X (UEV)	gtnhintergalactic:item.MiningDrone	9
+I	150	1	Mining Drone Mk-III (HV)	gtnhintergalactic:item.MiningDrone	2
+I	30	1	Mining Drone Mk-V (IV)	gtnhintergalactic:item.MiningDrone	4
+I	1	1	Mining Drone Mk-IX (UHV)	gtnhintergalactic:item.MiningDrone	8
+I	514	0	Mining Drone Mk-II (MV)	gtnhintergalactic:item.MiningDrone	1
+I	166	0	Mining Drone Mk-VIII (UV)	gtnhintergalactic:item.MiningDrone	7
+I	131	0	Mining Drone Mk-VII (ZPM)	gtnhintergalactic:item.MiningDrone	6
+I	577	1	Mining Drone Mk-I (LV)	gtnhintergalactic:item.MiningDrone	0
+I	1389	1	Mining Drone Mk-IV (EV)	gtnhintergalactic:item.MiningDrone	3
+I	9	0	Mining Drone Mk-XI (UIV)	gtnhintergalactic:item.MiningDrone	10
+I	22	0	Mining Drone Mk-XII (UMV)	gtnhintergalactic:item.MiningDrone	11
+I	32	1	Duranium Drill Tip	gregtech:gt.metaitem.02	8328
+I	1	0	Iridium Drill Tip	gregtech:gt.metaitem.02	8084
+I	13	0	Osmium Drill Tip	gregtech:gt.metaitem.02	8083
+I	14	1	Naquadah Drill Tip	gregtech:gt.metaitem.02	8324
+I	7671	1	Steel Drill Tip	gregtech:gt.metaitem.02	8305
+I	5323	0	Diamond Drill Tip	dreamcraft:DiamondDrillTip	0
+I	23259	1	Cosmic Neutronium Drill Tip	gregtech:gt.metaitem.02	8982
+I	16	1	Neutronium Drill Tip	gregtech:gt.metaitem.02	8129
+I	26	1	Tungstensteel Drill Tip	gregtech:gt.metaitem.02	8316
+I	13	0	Titanium Drill Tip	gregtech:gt.metaitem.02	8028
+I	207	0	Infinity Drill Tip	gregtech:gt.metaitem.02	8397
+I	6	1	Trinium Drill Tip	gregtech:gt.metaitem.02	8868
+I	37	1	Tier 2 Rocket	GalacticraftMars:item.spaceshipTier2	0
+I	2	0	Nose Cone	GalacticraftCore:item.noseCone	0
+I	5	1	Tier 7 Rocket	GalaxySpace:item.Tier7Rocket	3
+I	1	1	Tier 1 Rocket	GalacticraftCore:item.spaceship	2
+I	14	1	Tier 5 Rocket	GalaxySpace:item.Tier5Rocket	0
+I	9	0	Advanced Rocket Engine	gregtech:gt.blockmachines	794
+I	5	1	Tier 4 Rocket	GalaxySpace:item.Tier4Rocket	0
+I	39	1	Heavy Duty Nose Cone Tier 3	dreamcraft:HeavyDutyNoseConeTier3	0
+I	120	1	Rocket Engine Jet	GalacticraftAmunRa:tile.machines2	0
+I	12	1	Tier 6 Rocket	GalaxySpace:item.Tier6Rocket	1
+I	2	1	Tier 8 Rocket	GalaxySpace:item.Tier8Rocket	2
+I	11	1	Heavy Duty Rocket Fins Tier 4	dreamcraft:HeavyDutyRocketFinsTier4	0
+I	32	0	Basic Rocket Engine	gregtech:gt.blockmachines	793
+I	43	1	Tier 1 Rocket Engine	GalacticraftCore:item.engine	0
+I	30	1	Heavy Duty Plate	GalacticraftMars:item.null	3
+I	6	0	Rocket Engine Base	GalacticraftAmunRa:tile.msBoosters1	0
+I	95	0	Fusion Coil Block	gregtech:gt.blockcasings4	7
+I	218	1	Compact Fusion Computer Mk-IV	gregtech:gt.blockmachines	32022
+I	3	1	Bloody Ichorium Fusion Casing	kubatech:defc.casing	8
+I	1	0	Compact Fusion Computer Mk-II	gregtech:gt.blockmachines	32020
+I	2	1	Fusion Machine Casing Mk-IV	miscutils:gtplusplus.blockcasings.6	0
+I	74	0	Advanced Compact Fusion Coil	GoodGenerator:compactFusionCoil	2
+I	20	0	Awakened Draconium Fusion Casing	kubatech:defc.casing	11
+I	3	1	Naquadah Alloy Fusion Casing	kubatech:defc.casing	7
+I	8	1	Compact Fusion Computer Mk-I	gregtech:gt.blockmachines	32019
+I	10	1	Advanced Fusion Coil	miscutils:gtplusplus.blockcasings.3	13
+I	6	1	Compact Fusion Coil	GoodGenerator:compactFusionCoil	1
+I	4	0	Chaotic Fusion Casing	kubatech:defc.casing	12
+I	8	0	Draconium Fusion Casing	kubatech:defc.casing	9
+I	102	1	Fusion Control Computer Mk-III	gregtech:gt.blockmachines	1195
+I	2	1	Compact Fusion Coil Mk-II Prototype	GoodGenerator:compactFusionCoil	3
+I	61	0	FusionTech Mk-IV	gregtech:gt.blockmachines	965
+I	206	1	Fusion Machine Casing Mk-II	gregtech:gt.blockcasings4	8
+F	56157	0	Thallium Plasma	miscutils:plasma.thallium	0
+F	51259	0	Yttrium Plasma	gregtech:plasma.yttrium	0
+F	2361090	0	Magnesium Plasma	gregtech:plasma.magnesium	0
+F	5234507	0	Meteoric Iron Plasma	gregtech:plasma.meteoriciron	0
+F	53695	0	Krypton Plasma	miscutils:plasma.krypton	0
+F	88345	0	NULL Plasma	gregtech:plasma.null	0
+F	279355	0	Aluminium Plasma	gregtech:plasma.aluminium	0
+F	55730	0	Curium Plasma	miscutils:plasma.curium	0
+F	69114	0	Oriharukon Plasma	gregtech:plasma.oriharukon	0
+F	136173	0	Dragonblood Plasma	miscutils:plasma.dragonblood	0
+F	35212	0	Ytterbium Plasma	gregtech:plasma.ytterbium	0
+F	4883864	0	Uranium 232 Plasma	miscutils:plasma.uranium232	0
+F	500685	0	Carbon Plasma	gregtech:plasma.carbon	0
+F	460198	0	Hydrogen Plasma	gregtech:plasma.hydrogen	0
+F	776997	0	Iodine Plasma	miscutils:plasma.iodine	0
+F	47024	0	Ardite Plasma	gregtech:plasma.ardite	0
+F	89687	0	Potassium Plasma	gregtech:plasma.potassium	0
+F	273884	0	Promethium Plasma	gregtech:plasma.promethium	0
+F	157581	0	Heavy Radox	gregtech:heavyradox	0
+F	1174435	0	Super Heavy Radox	gregtech:superheavyradox	0
+F	6716162	0	Cracked Radox	gregtech:crackedradox	0
+F	594085	0	Molten Radox Polymer	gregtech:molten.radoxpoly	0
+F	150067	0	Diluted Xenoxene	gregtech:dilutedxenoxene	0
+F	496272	0	Light Radox	gregtech:lightradox	0
+F	46904	0	Radox Polymer	gregtech:radoxpoly	0
+F	3747386	0	Super Light Radox	gregtech:superlightradox	0
+I	30441	1	Long Radox Polymer Rod	gregtech:gt.metaitem.02	22979
+I	54	1	Radox Polymer Fluid Pipe	gregtech:gt.blockmachines	5762
+I	5385	1	Dense Radox Polymer Sheet	gregtech:gt.metaitem.01	22979
+I	54929	1	Nonuple Radox Polymer Fluid Pipe	gregtech:gt.blockmachines	5766
+I	27	1	Tiny Radox Polymer Fluid Pipe	gregtech:gt.blockmachines	5760
+I	989	0	Radox Polymer Pulp	gregtech:gt.metaitem.01	2979
+I	236	1	Quadruple Radox Polymer Fluid Pipe	gregtech:gt.blockmachines	5765
+I	2	1	Radox Polymer Bolt	gregtech:gt.metaitem.01	26979
+I	3392	1	Small Radox Polymer Fluid Pipe	gregtech:gt.blockmachines	5761
+I	325463	0	Radox Polymer Bar	gregtech:gt.metaitem.01	11979
+F	81325	0	Methane	gregtech:methane	0
+F	682934	0	Nitric Acid	gregtech:nitricacid	0
+F	6232207	0	Steam	Railcraft:steam	0
+F	56587	0	Acetic Acid	gregtech:aceticacid	0
+F	187728	0	Xenon	miscutils:xenon	0
+F	47331470	0	Propene	gregtech:propene	0
+F	2506071	0	Distilled Water	IC2:ic2distilledwater	0
+F	930090	0	Diluted Acetone	bartworks:diluted acetone	0
+F	653228	0	Benzene	gregtech:benzene	0
+F	3261855	0	Nitrogen	gregtech:nitrogen	0
+F	4821528	0	Acetone	gregtech:acetone	0
+F	67979	0	Hydrochloric Acid	gregtech:hydrochloricacid_gt5u	0
+F	14028175	0	Argon	gregtech:argon	0
+F	8165151	0	Helium	gregtech:helium	0
+F	583318	0	Acetic Anhydride	miscutils:molten.aceticanhydride	0
+F	186769	0	Ammonia	gregtech:ammonia	0
+F	96305	0	Ethylene	gregtech:ethylene	0
+F	1102725	0	Chlorine	gregtech:chlorine	0
+I	2680	1	Alveary Hygroregulator	Forestry:alveary	5
+I	68	1	Propolis	Forestry:propolis	0
+I	148	1	Honeydew	Forestry:honeydew	0
+I	2	0	Industrial Apiary	gregtech:gt.blockmachines	9399
+I	4	0	Alveary	Forestry:alveary	0
+I	686	0	Alveary Fan	Forestry:alveary	3
+I	9269	1	Alveary Sieve	Forestry:alveary	7
+I	9025	0	Honey Drop	Forestry:honeyDrop	0
+I	20	1	Alveary Transmission	ExtraBees:alveary	6
+I	9568	0	Pollen Cluster	Forestry:pollen	0
+I	25	0	Beeswax	harvestcraft:beeswaxItem	0
+I	2163	0	Bee House	Forestry:apiculture	2
+I	6210	1	Genetic Waste	gendustry:Waste	0
+I	5208	0	Apiary	harvestcraft:apiary	0
+I	222	1	Alveary Unlighting	ExtraBees:alveary	7
+I	481	1	Wax Capsule	Forestry:waxCapsule	0
+I	789	1	Alveary Heater	Forestry:alveary	4
+I	14862	0	Alveary Lighting	ExtraBees:alveary	3
+I	8174	0	Mutatron	gendustry:Mutatron	0
+I	1	0	Beealyzer	Forestry:beealyzer	0
+I	59	0	Alveary Stabiliser	Forestry:alveary	6
+I	67	0	Apiary Refiller module	LogisticsPipes:item.itemModule	10
+I	2	1	Imperial Queen	Forestry:beeQueenGE	0
+I	1	1	Diamond Queen	Forestry:beeQueenGE	0
+I	10	0	Cultivated Queen	Forestry:beeQueenGE	0
+I	3	1	Scanned Queen	Forestry:beeQueenGE	0
+I	1	0	Common Queen	Forestry:beeQueenGE	0
+I	12	0	Noble Queen	Forestry:beeQueenGE	0
+I	4	1	Meadows Queen	Forestry:beeQueenGE	0
+I	10	0	Industrious Queen	Forestry:beeQueenGE	0
+I	1	0	Majestic Queen	Forestry:beeQueenGE	0
+I	16902	1	Neodymium Comb	gregtech:gt.comb	166
+I	100	0	Essentia Comb	gregtech:gt.comb	158
+I	84736	1	Tainted Comb	gregtech:gt.comb	26
+I	364	1	Iron Comb	gregtech:gt.comb	53
+I	10844	0	Rare Earth Comb	gregtech:gt.comb	37
+I	62059	0	Lutetium Comb	gregtech:gt.comb	83
+I	1	1	Pulsating Iron Comb	gregtech:gt.comb	18
+I	1654244	0	Salt Comb	gregtech:gt.comb	74
+I	57867	0	Cryolite Comb	gregtech:gt.comb	131
+I	26	0	Lignite Comb	gregtech:gt.comb	0
+I	1	1	Seaweed Comb	gregtech:gt.comb	142
+I	123	1	Saturn Comb	gregtech:gt.comb	107
+I	11040	1	Ender Shard Comb	gregtech:gt.comb	153
+I	211	1	Callisto Ice Comb	gregtech:gt.comb	95
+I	1774	0	Tceti Comb	gregtech:gt.comb	114
+I	242049	1	Rune Type 1 Comb	gregtech:gt.comb	128
+I	6578	1	Barnarda Comb	gregtech:gt.comb	115
+I	5071	1	Astral Silver Comb	gregtech:gt.comb	28
+I	146	1	Enderium Comb	gregtech:gt.comb	20
+I	12	1	Zinc Comb	gregtech:gt.comb	56
+I	8	1	Palladium Comb	gregtech:gt.comb	164
+I	2	0	Sapphire Comb	gregtech:gt.comb	42
+I	83196	1	Infinity Catalyst Comb	gregtech:gt.comb	118
+I	284890	0	Americium Comb	gregtech:gt.comb	84
+E	71780	0	Humanus	essentia:humanus	0
+E	34360	0	Exanimis	essentia:exanimis	0
+E	11570	0	Vinculum	essentia:vinculum	0
+E	2908	0	Superbia	essentia:superbia	0
+E	119965	0	Bestia	essentia:bestia	0
+E	3225	0	Vacuos	essentia:vacuos	0
+E	3036	0	Tutamen	essentia:tutamen	0
+E	8364	0	Vitreus	essentia:vitreus	0
+E	104126	0	Infernus	essentia:infernus	0
+E	836	0	Ignis	essentia:ignis	0
+E	677	0	Aequalitas	essentia:aequalitas	0
+E	72354	0	Motus	essentia:motus	0
+E	59790	0	Astrum	essentia:astrum	0
+E	4188	0	Spiritus	essentia:spiritus	0
+E	91490	0	Alienis	essentia:alienis	0
+E	2701	0	Ordo	essentia:ordo	0
+E	5920	0	Messis	essentia:messis	0
+E	6079	0	Perditio	essentia:perditio	0
+E	650	0	Magneto	essentia:magneto	0
+E	9445	0	Ira	essentia:ira	0
+E	29362	0	Sano	essentia:sano	0
+E	2545	0	Fabrico	essentia:fabrico	0
+E	99016	0	Radio	essentia:radio	0
+E	58635	0	Tempus	essentia:tempus	0
+E	1165	0	Venenum	essentia:venenum	0
+E	7601	0	Tempestas	essentia:tempestas	0
+E	64616	0	Gula	essentia:gula	0
+E	8344	0	Perfodio	essentia:perfodio	0
+E	99753	0	Corpus	essentia:corpus	0
+E	1341	0	Aqua	essentia:aqua	0
+E	15584	0	Volatus	essentia:volatus	0
+E	1509	0	Pannus	essentia:pannus	0
+E	10113	0	Mortuus	essentia:mortuus	0
+E	21199	0	Vesania	essentia:vesania	0
+E	38562	0	Herba	essentia:herba	0
+E	15487	0	Sensus	essentia:sensus	0
+E	3293	0	Machina	essentia:machina	0
+E	530	0	Lucrum	essentia:lucrum	0
+E	44646	0	Aer	essentia:aer	0
+E	66897	0	Lux	essentia:lux	0
+I	385422	0	Pumice Ore	gregtech:gt.blockores2	926
+I	13404055	0	Chalcopyrite Ore	gregtech:gt.blockores2	855
+I	6477799	1	Saltpeter Ore	gregtech:gt.blockores2	836
+I	343238	1	Soapstone Ore	gregtech:gt.blockores2	877
+I	2418345	1	Rubracium Ore	gregtech:gt.blockores2	488
+I	4624095	1	Duralumin Ore	gregtech:gt.blockores2	392
+I	9938227	0	Silicon Solar Grade (Poly SI) Ore	gregtech:gt.blockores2	856
+I	2593131	1	Electrum Ore	gregtech:gt.blockores2	303
+I	356537	1	Europium Ore	gregtech:gt.blockores2	70
+I	2139503	1	Lepidolite Ore	gregtech:gt.blockores2	907
+I	355619	0	Vyroxeres Ore	gregtech:gt.blockores2	951
+I	1273770	0	Deep Iron Ore	gregtech:gt.blockores2	829
+I	1812037	0	Strontium Ore	gregtech:gt.blockores2	44
+I	3616560	0	Borax Ore	gregtech:gt.blockores2	941
+I	318539	1	Salt Ore	gregtech:gt.blockores2	817
+I	1168460	1	Spessartine Ore	gregtech:gt.blockores2	838
+I	13409412	1	Jade Ore	gregtech:gt.blockores2	537
+I	583285	1	Galena Ore	gregtech:gt.blockores2	830
+I	844374	1	Sapphire Ore	gregtech:gt.blockores2	503
+I	10108597	0	Cassiterite Sand Ore	gregtech:gt.blockores2	937
+I	10721435	1	Enriched Naquadah Ore	gregtech:gt.blockores2	326
+I	1293192	1	Cerium Ore	gregtech:gt.blockores2	65
+I	1649755	1	Ledox Ore	gregtech:gt.blockores2	390
+I	580642	0	Cobaltite Ore	gregtech:gt.blockores2	827
+I	2029098	0	Powellite Ore	gregtech:gt.blockores2	883
+I	1601793	0	Uvarovite Ore	gregtech:gt.blockores2	842
+I	4438334	1	Raw Tengam Ore	gregtech:gt.blockores2	110
+I	3295413	0	Yellow Garnet Ore	gregtech:gt.blockores2	528
+I	711274	0	Kyanite Ore	gregtech:gt.blockores2	924
+I	637345	1	Vanadium Ore	gregtech:gt.blockores2	29
+I	1943329	1	Mysterious Crystal Ore	gregtech:gt.blockores2	398
+I	395153	1	Cassiterite Ore	gregtech:gt.blockores2	824
+I	322894	1	Sheldonite Ore	gregtech:gt.blockores2	828
+I	395567	1	Lithium Ore	gregtech:gt.blockores2	6
+I	4328463	0	Plutonium 239 Ore	gregtech:gt.blockores2	100
+I	2834658	0	Trona Ore	gregtech:gt.blockores2	903
+I	3283150	0	Malachite Ore	gregtech:gt.blockores2	871
+I	6424067	1	Amethyst Ore	gregtech:gt.blockores2	509
+I	1108131	0	Tungsten Ore	gregtech:gt.blockores2	81
+I	1823031	1	Grossular Ore	gregtech:gt.blockores2	831
+I	11822146	1	Pyrope Ore	gregtech:gt.blockores2	835
+I	9707416	0	Magnetite Ore	gregtech:gt.blockores2	870
+I	11	1	PPIC Wafer	gregtech:gt.metaitem.03	32162
+I	1188	0	UHPIC Wafer	gregtech:gt.metaitem.03	32058
+I	4564	0	ZPIC Wafer	gregtech:gt.metaitem.03	32270
+I	219	0	Wafer	gregtech:gt.metaitem.03	32033
+I	212	0	Advanced Circuit Board	gregtech:gt.metaitem.03	32102
+I	15	0	Europium doped Wafer	gregtech:gt.metaitem.03	32151
+I	13	1	FPIC Wafer	gregtech:gt.metaitem.03	32266
+I	5642	1	QPIC Wafer	gregtech:gt.metaitem.03	32164
+I	46834	1	Phosphorus doped Wafer	gregtech:gt.metaitem.03	32034
+I	308506	1	Circuit Board Crunch Ice Cream	gregtech:gt.metaitem.02	32661
+I	44	0	Integrated Logic Circuit	gregtech:gt.metaitem.01	32701
+I	37	1	Photonically Enhanced Wafer	gregtech:gt.metaitem.03	32723
+I	372	0	Circuit Board	gregtech:gt.metaitem.03	32100
+I	10026	1	PIC Wafer	gregtech:gt.metaitem.03	32050
+I	51617	1	LPIC Wafer	gregtech:gt.metaitem.03	32064
+I	16753	0	NanoCPU Wafer	gregtech:gt.metaitem.03	32054
+I	11	1	SoC Wafer	gregtech:gt.metaitem.03	32046
+I	2136	0	ULPIC Wafer	gregtech:gt.metaitem.03	32062
+I	769	0	QBit Wafer	gregtech:gt.metaitem.03	32056
+I	1	1	APIC Wafer	gregtech:gt.metaitem.03	32268
+I	2882	1	YPIC Wafer	gregtech:gt.metaitem.03	32272
+I	1007	1	Living Bio Wafer	gregtech:gt.metaitem.03	32188
+I	304	1	ME Dense Covered Cable - Pink	appliedenergistics2:item.ItemMultiPart	526
+I	1	1	ME Dense Covered Cable - Red	appliedenergistics2:item.ItemMultiPart	534
+I	1	0	ME Smart Cable - Pink	appliedenergistics2:item.ItemMultiPart	46
+I	25685	0	ME Storage Bus	appliedenergistics2:item.ItemMultiPart	220
+I	226774	1	ME Dense Smart Cable - Blue	appliedenergistics2:item.ItemMultiPart	71
+I	944	0	ME Smart Cable - Lime	appliedenergistics2:item.ItemMultiPart	45
+I	390	1	ME Dense Smart Cable - Light Gray	appliedenergistics2:item.ItemMultiPart	68
+I	7	0	ME Storage Monitor	appliedenergistics2:item.ItemMultiPart	400
+I	4186	0	Artificial Universe ME Storage Cell	appliedenergistics2:item.ItemExtremeStorageCell.Universe	0
+I	2	1	Block Container ME Storage Cell	appliedenergistics2:item.ItemExtremeStorageCell.Container	0
+I	471	1	ME Dense Covered Cable - Fluix	appliedenergistics2:item.ItemMultiPart	536
+I	133	1	ME Smart Cable - Black	appliedenergistics2:item.ItemMultiPart	55
+I	4	1	ME Dense Smart Cable - Light Blue	appliedenergistics2:item.ItemMultiPart	63
+I	51	0	ME Smart Cable - Light Gray	appliedenergistics2:item.ItemMultiPart	48
+I	190037	0	ME Dense Smart Cable - Gray	appliedenergistics2:item.ItemMultiPart	67
+I	1850	1	ME Dense Covered Cable - Cyan	appliedenergistics2:item.ItemMultiPart	529
+I	368	1	ME Pattern Terminal	appliedenergistics2:item.ItemMultiPart	340
+I	384	1	ME Smart Cable - Cyan	appliedenergistics2:item.ItemMultiPart	49
+I	23	0	Quantum ME Storage Cell	appliedenergistics2:item.ItemExtremeStorageCell.Quantum	0
+I	4011	1	ME Storage Reshuffle	appliedenergistics2:tile.BlockStorageReshuffle	0
+I	51	1	ME Dense Smart Cable - Black	appliedenergistics2:item.ItemMultiPart	75
+I	389	0	ME Smart Cable - Brown	appliedenergistics2:item.ItemMultiPart	52
+I	4809	1	ME Dense Covered Cable - Brown	appliedenergistics2:item.ItemMultiPart	532
+I	159	1	ME Smart Cable - Yellow	appliedenergistics2:item.ItemMultiPart	44
+I	1	0	Huge Extended Mega Ultimate Voltage Battery Buffer	gregtech:gt.blockmachines	11243
+I	12	1	Mega Alloy Blast Smelter	gregtech:gt.blockmachines	31150
+I	46	0	Extended Mega Ultimate Voltage Battery Buffer	gregtech:gt.blockmachines	11263
+I	1	1	Elite Chemical Reactor II	gregtech:gt.blockmachines	11151
+I	3	1	Distillation Tower	gregtech:gt.blockmachines	1126
+I	25	0	Vacuum Freezer	gregtech:gt.blockmachines	1002
+I	8	1	Extended Mega Ultimate Voltage Hi-Amp Transformer	gregtech:gt.blockmachines	11913
+I	8	0	Assembly Line	gregtech:gt.blockmachines	1170
+I	8	0	Mega Distillation Tower	gregtech:gt.blockmachines	12738
+I	9	0	Extended Mega Ultimate Voltage Transformer	gregtech:gt.blockmachines	11224
+I	1	0	Basic Chemical Reactor	gregtech:gt.blockmachines	421
+I	8	1	Large Mega Ultimate Voltage Battery Buffer	gregtech:gt.blockmachines	11252
+I	8	1	Advanced Assembly Line	gregtech:gt.blockmachines	13532
+I	1	1	Large Chemical Reactor	gregtech:gt.blockmachines	1169
+I	59	0	Mega Oil Cracker	gregtech:gt.blockmachines	15569
+I	22	1	Large Extended Mega Ultimate Voltage Battery Buffer	gregtech:gt.blockmachines	11253
+I	3	0	Wireless Assembly Line Reception Connector	gregtech:gt.blockmachines	15446
+I	15	0	Advanced Chemical Reactor III	gregtech:gt.blockmachines	424
+I	49	0	Large Heat Exchanger	gregtech:gt.blockmachines	1154
+I	21	0	Extended Mega Ultimate Voltage Buck Converter	gregtech:gt.blockmachines	15493
+I	3	0	Cloud Computation Server Hatch	gregtech:gt.blockmachines	15444
+I	17	0	Small Extended Mega Ultimate Voltage Battery Buffer	gregtech:gt.blockmachines	11273
+I	70	1	Nano Forge	gregtech:gt.blockmachines	357
+I	1	1	Extended Mega Ultimate Voltage Power Transformer	gregtech:gt.blockmachines	12013
+I	5	1	Cloud Computation Client Hatch	gregtech:gt.blockmachines	15445
+I	4	0	Neutronium Bolt	TConstruct:BoltPart	1511
+I	114336	0	Tungstensteel Bolt	TConstruct:BoltPart	1529
+I	193238	1	Awakened Draconium Bolt	TConstruct:BoltPart	1533
+I	13268	1	Duranium Bolt	TConstruct:BoltPart	1548
+I	12	1	Europium Rod	gregtech:gt.metaitem.01	23070
+I	83307	1	Osmium Bolt	TConstruct:BoltPart	1513
+I	114163	0	Iridium Bolt	TConstruct:BoltPart	1506
+I	69	1	Tritanium Bolt	TConstruct:BoltPart	1582
+I	617	1	Naquadah Bolt	TConstruct:BoltPart	1574
+I	7	1	Infinity Bolt	TConstruct:BoltPart	501
+I	43897	1	Americium Screw	gregtech:gt.metaitem.01	27103
+I	268539	1	Duranium Rod	gregtech:gt.metaitem.01	23328
+I	15085	1	Infinity Plate	gregtech:gt.metaitem.01	17397
+I	70	0	Awakened Draconium Ring	gregtech:gt.metaitem.01	28976
+I	12356	1	Infinity Ring	gregtech:gt.metaitem.01	28397
+I	2	1	Tritanium Foil	gregtech:gt.metaitem.01	29329
+I	12	1	Duranium Foil	gregtech:gt.metaitem.01	29328
+I	797	1	Europium Bolt	gregtech:gt.metaitem.01	26070
+I	11268	1	Europium Screw	gregtech:gt.metaitem.01	27070
+I	833	1	Awakened Draconium Foil	gregtech:gt.metaitem.01	29976
+I	5	1	Osmium Screw	gregtech:gt.metaitem.01	27083
+I	6904	1	Tritanium Plate	gregtech:gt.metaitem.01	17329
+I	1	0	Tungstensteel Screw	gregtech:gt.metaitem.01	27316
+I	9548	0	Europium Foil	gregtech:gt.metaitem.01	29070
+I	174	1	Americium Bolt	gregtech:gt.metaitem.01	26103
+I	357178	1	Infinity Rotor	gregtech:gt.metaitem.02	21397
+I	3	1	Iridium Rotor	gregtech:gt.metaitem.02	21084
+I	19	1	Tungstensteel Rotor	gregtech:gt.metaitem.02	21316
+I	2	0	Tungstensteel Rod	gregtech:gt.metaitem.01	23316
+I	33054	0	Americium Rod	gregtech:gt.metaitem.01	23103
+I	2107	1	Infinity Rod	gregtech:gt.metaitem.01	23397
+I	16	0	Naquadah Ring	gregtech:gt.metaitem.01	28324
+I	39682	0	Naquadah Foil	gregtech:gt.metaitem.01	29324
+I	4192	1	Hot Melodic Alloy Ingot	gregtech:gt.metaitem.01	12404
+I	11	1	Hot Neutronium Ingot	gregtech:gt.metaitem.01	12129
+I	143	1	Hot Superconductor Base UIV Ingot	gregtech:gt.metaitem.01	12131
+I	52430	0	Hot Ultimet Ingot	gregtech:gt.metaitem.01	12344
+I	3	1	Hot Enhanced Galgadorian Ingot	gregtech:gt.metaitem.01	12385
+I	805	0	Hot Mithril Ingot	gregtech:gt.metaitem.01	12331
+I	141845	0	Naquadah Ingot	gregtech:gt.metaitem.01	11324
+I	69	1	Infinity Ingot	gregtech:gt.metaitem.01	11397
+I	15	0	Hot Awakened Draconium Ingot	gregtech:gt.metaitem.01	12976
+I	9698	1	Hot Alduorite Ingot	gregtech:gt.metaitem.01	12485
+I	9	1	Hot Ichorium Ingot	gregtech:gt.metaitem.01	12978
+I	50	1	Hot Superconductor Base UHV Ingot	gregtech:gt.metaitem.01	12985
+I	1	0	Hot Erbium Ingot	gregtech:gt.metaitem.01	12075
+I	5893	0	Hot White Dwarf Matter Ingot	gregtech:gt.metaitem.01	12585
+I	2002	0	Hot Eternity Ingot	gregtech:gt.metaitem.01	12141
+I	38096	0	Trinium Ingot	gregtech:gt.metaitem.01	11868
+I	109	1	Hot Trinium Ingot	gregtech:gt.metaitem.01	12868
+I	1644	1	Hot Naquadah Ingot	gregtech:gt.metaitem.01	12324
+I	21	0	Hot Superconductor Base IV Ingot	gregtech:gt.metaitem.01	12990
+C	18	0	Bioware Mainframe	CPU 3	0
+C	96	0	Electric Motor (UV)	CPU 10	0
+C	244	0	Cosmic Neutronium Ingot	CPU 1	0
+C	3721	0	Osmium Ingot	CPU 19	0
+END	548

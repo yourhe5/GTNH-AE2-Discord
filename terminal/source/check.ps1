@@ -5,7 +5,7 @@ $code=$code -replace '(?m)^\[assembly:.*$',''
 Add-Type -TypeDefinition $code
 function ReadStock([string]$filename){return [Stock]::Parse([IO.File]::ReadAllBytes((Resolve-Path $filename)))}
 $d=ReadStock ../assets/demo.tsv
-if($d.Count -ne 159){throw 'Demo'}
+if($d.Count -ne 548){throw 'Demo'}
 $j=ReadStock ./fixture-me-stock.tsv
 if($j.Count -ne 4 -or !$j[1].craft -or $j[2].count -ne 4300000000 -or $j[2].unit -ne 'mL' -or $j[3].type -ne 'C'){throw 'OC import'}
 if([Stock]::Short($j[0].count) -ne '2.1G'){throw 'format'}
@@ -19,7 +19,7 @@ try{[Stock]::Write($tmp,[IO.File]::ReadAllBytes((Resolve-Path ./fixture-me-stock
 'PASS inventory file, CPU, quantities, rejected partial writes, cache'
 $exe=[IO.File]::ReadAllBytes((Resolve-Path ../METerminal.exe))
 $hash=[Feed]::Hash($exe)
-if([Feed]::NewHash("ME1 0.7.4 $hash $hash") -or [Feed]::NewHash("ME1 0.1.0 $hash $hash") -or [Feed]::NewHash("ME1 0.7.5 $hash $hash") -ne $hash){throw "version"}
+if([Feed]::NewHash("ME1 0.7.5 $hash $hash") -or [Feed]::NewHash("ME1 0.1.0 $hash $hash") -or [Feed]::NewHash("ME1 0.7.6 $hash $hash") -ne $hash){throw "version"}
 [Feed]::Verify($exe,$hash)
 $exe[200] = $exe[200] -bxor 1
 $rejected=$false

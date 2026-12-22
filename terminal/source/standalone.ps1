@@ -21,8 +21,8 @@ try{
  }
  $stock=$asm.GetType('Stock',$true)
  $items=$stock::Parse([IO.File]::ReadAllBytes("$dir/assets/demo.tsv"))
- if($items.Count -ne 159){throw 'inventory'}
- 'PASS single EXE / 60 embedded files / 159 demo entries'
+ if($items.Count -ne 548){throw 'inventory'}
+ 'PASS single EXE / 60 embedded files / 548 demo entries'
  Remove-Item "$dir/assets/frame.png"
  [IO.File]::WriteAllText("$dir/assets/thumb.png",'bad')
  $null=$bundle::Prepare($empty,$local,$asm)

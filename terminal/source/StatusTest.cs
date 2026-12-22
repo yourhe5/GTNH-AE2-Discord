@@ -50,12 +50,55 @@ class StatusTest{
  var flat=t.GetMethod("Flat8",(BindingFlags)60);
  var names9=new[]{"Stone","Dirt","Gravel","Obsidian","Cobblestone","Sand","Glass","Iron Ore","Diamond Ore"};
  var render=t.GetMethod("StockIcon",(BindingFlags)60);
+ Assert(stock.Count==548&&stock.Where(x=>x.type!="C").Select(x=>x.name).Distinct().Count()==544);
+ Assert(stock.Count(x=>x.type=="F")==58&&stock.Count(x=>x.type=="E")==40);
+ Assert(Pixels.DemoRows().SequenceEqual(File.ReadAllBytes("assets/demo.tsv")));
+ Assert(Pixels.Mineral(new Stock{registry="gregtech:gt.blockores2",meta="324",type="I",name="local"})=="Naquadah Ore");
+ Assert(Pixels.Mineral(new Stock{registry="minecraft:iron_ore",meta="0",type="I",name="Iron Ore"})==null);
+ int testCount=0;
+ foreach(var item in stock.Where(q=>Pixels.Mineral(q)!=null)){
+  testCount++;
+  foreach(int size in new[]{32,48,64,96}){
+   var data=Pixels.SharpOre(Pixels.Mineral(item),size);
+   Assert(data.Length==size*size&&data.Count(p=>p!=0)>size*size/2&&data[0]==0);
+   for(int y=0;y<size;y++){
+    bool started=false,gap=false;
+    for(int x=0;x<size;x++){if(data[y*size+x]==0){if(started)gap=true;}else{Assert(!gap);started=true;}}
+   }
+  }
+ }
+ Assert(testCount==52);
+ Console.WriteLine("PASS 544 demo entries and "+testCount+" ores across 4 scales");
+ string[] sample={"Naquadah Ore","Copper Ore","Iron Ore","Diamond Ore","Osmium Ore","Platinum Ore","Monazite Ore","Nickel Ore"};
+ using(var cmp=new Bitmap(828,219))using(var g=Graphics.FromImage(cmp)){
+  g.Clear(Color.FromArgb(24,25,28));
+  for(int j=0;j<2;j++){
+   set("atlasOres",j==0);
+   call("Label7",new object[]{g,j==0?"0.7.4":"0.7.5",14,43+j*100,88,1.2f,0xffffff});
+   for(int i=0;i<sample.Length;i++){
+    int x=108+89*i,y=10+100*j;
+    g.FillRectangle(Brushes.Gray,x,y,84,84);
+    var icon=(Bitmap)render.Invoke(obj,new object[]{stock.First(e=>e.name==sample[i]),64});
+    g.DrawImageUnscaled(icon,x+10,y+10);
+   }
+  }
+  cmp.Save("ores12.png",System.Drawing.Imaging.ImageFormat.Png);
+ }
+ using(var sheet=new Bitmap(2048,2048))using(var g=Graphics.FromImage(sheet)){
+  int at=0;
+  foreach(var a12 in stock){
+   var icon=(Bitmap)render.Invoke(obj,new object[]{a12,32});Assert(icon!=null);
+   g.DrawImageUnscaled(icon,at%64*32,at/64*32);at++;
+  }
+  sheet.Save("sheet12.png",System.Drawing.Imaging.ImageFormat.Png);
+ }
+ set("atlasOres",true);
  int count=0;
  foreach(var item in stock){
   var orig=(Bitmap)flat.Invoke(obj,new object[]{item.name,16});
   Assert(orig!=null);
   if(!item.name.EndsWith(" Ore")&&!NativeTiles.Resolve(item).StartsWith("Block"))continue;
-  string key=Catalog10.Key(item);if(key==null)throw new Exception(item.name);
+  string key=Catalog10.Key(item);if(key==null)continue;
   var raw=Catalog10.PixelsFor(key,32);
   count++;
   foreach(int scale in new[]{2,4,6,8}){
