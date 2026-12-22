@@ -11,7 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
 
-@Mod(modid="localfollowbridge", name="Local AE2 Follow", version="1.1.0", acceptableRemoteVersions="*")
+@Mod(modid="localfollowbridge", name="Local AE2 Follow", version="1.1.1", acceptableRemoteVersions="*")
 public final class FollowBridge {
     private final Path config = Paths.get("config", "ae2-follow-player.txt");
     private String player;
@@ -44,9 +44,11 @@ public final class FollowBridge {
             if (!Files.exists(output)) Files.createFile(output);
             status = output.resolveSibling(output.getFileName() + ".status");
             poll(true);
-            pulse("READY");
             FMLCommonHandler.instance().bus().register(this);
             registered = true;
+            pulse("STARTING");
+            nextPulse = System.nanoTime();
+            System.out.println("[LocalFollow] 1.1.1 registered, waiting for the first server tick.");
         } catch (Exception e) { warn(e); }
     }
     @Mod.EventHandler public void stop(FMLServerStoppingEvent event) {

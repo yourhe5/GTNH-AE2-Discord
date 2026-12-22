@@ -8,13 +8,14 @@ function Part([string]$a,[string]$b){
 }
 $craft=Part 'public class Craft' 'public class App:Form'
 $keys=Part ' List<string> replay{' ' void FollowLabel'
-$logic=(Part ' public sealed class PendingFollow' ' bool dirtyFollow;')+(Part ' static void AtomicWrite' ' void RefreshHealth')+(Part ' const string FollowJar' ' void SetupBridge')+(Part ' static bool Verified' ' async void ManualUpdate')
+$logic=(Part ' public sealed class PendingFollow' ' bool dirtyFollow;')+(Part ' static void AtomicWrite' ' void RefreshHealth')+(Part ' const string FollowJar' ' string PreviousServer')+(Part ' static bool Verified' ' async void ManualUpdate')
 $head="using System;using System.IO;using System.Collections.Generic;using System.Text;using System.Security.Cryptography;using System.Text.RegularExpressions;"
 $tests=@'
 public void Check(string m){
  RememberOffline(m);RememberOffline(m);
  if(!Replayed(m)||!Replayed(m)||Replayed(m))throw new Exception("Replay count");
 }
+public void Upgrade(string root){InstallBridge(root,"Alex",false,true);}
 public void Setup(string root){InstallBridge(root,"Alex",true);}
 '@
 Add-Type -TypeDefinition ($head+$craft+"public class ReplayTest{"+$logic+$keys+$tests+"}")
@@ -30,9 +31,21 @@ try{
  if([IO.File]::ReadAllText($ae) -cne $original.Replace('CraftingLog=true','CraftingLog=false')){throw 'encoding'}
  if([IO.File]::ReadAllText((Get-ChildItem "$root/LocalFollow-backups" -Filter '*.cfg' -Recurse)[0].FullName) -cne $original){throw 'backup'}
  if([IO.File]::ReadAllText("$root/config/ae2-follow-player.txt").Trim() -ne 'Alex'){throw 'nick'}
- $jar="$root/mods/LocalFollow-1.1.0.jar"
- if((Get-FileHash $jar).Hash -ne (Get-FileHash ./bridge/LocalFollow-1.1.0.jar).Hash){throw 'jar'}
+ $jar="$root/mods/LocalFollow-1.1.1.jar"
+ if((Get-FileHash $jar).Hash -ne (Get-FileHash ./bridge/LocalFollow-1.1.1.jar).Hash){throw 'jar'}
  $installer.Setup($root)
+ if(Test-Path ./bridge/LocalFollow-1.1.0.jar){
+  Remove-Item $jar
+  $old="$root/mods/LocalFollow-1.1.0.jar"
+  Copy-Item ./bridge/LocalFollow-1.1.0.jar $old
+  $nick="$root/config/ae2-follow-player.txt"
+  $before=(Get-FileHash $nick).Hash
+  [IO.File]::WriteAllText($ae,$original)
+  $installer.Upgrade($root)
+  if((Test-Path $old) -or !(Test-Path $jar) -or (Get-FileHash $nick).Hash -ne $before -or [IO.File]::ReadAllText($ae) -cne $original){throw 'migration'}
+  if(!(Get-ChildItem "$root/LocalFollow-backups" -Recurse -Filter 'LocalFollow-1.1.0.jar')){throw 'old jar backup'}
+  'PASS 1.1.0 to 1.1.1 migration including backup and unchanged config'
+ }
  [IO.File]::WriteAllText($jar,'different')
  $refused=$false
  try{$installer.Setup($root)}catch{$refused=$true}
