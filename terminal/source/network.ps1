@@ -21,8 +21,8 @@ public class Fake:HttpMessageHandler {
   if(api&&!req.Headers.Accept.ToString().Contains("raw+json"))throw new Exception("Wrong media type");
   if(mode=="down"||mode=="fallback"&&!api)throw new HttpRequestException("blocked");
   string h=Feed.Hash(exe);
-  string version=mode=="same"?"0.5.0":"0.5.1";
-  if(mode=="mismatch"&&u.ToString().Contains("terminal-verified"))version="0.5.2";
+  string version=mode=="same"?"0.6.0":"0.6.1";
+  if(mode=="mismatch"&&u.ToString().Contains("terminal-verified"))version="0.6.2";
   var r=new HttpResponseMessage(System.Net.HttpStatusCode.OK);
   r.Content=new ByteArrayContent(u.AbsolutePath.EndsWith("stable.txt")?Encoding.UTF8.GetBytes("ME1 "+version+" "+h+" "+h):mode=="bad"?new byte[40]:exe);
   return Task.FromResult(r);

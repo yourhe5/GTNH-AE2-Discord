@@ -1,4 +1,4 @@
-﻿GTNH ME Terminal 0.5.0  |  Windows 10 / 11 · .NET Framework 4.8
+﻿GTNH ME Terminal 0.6.0  |  Windows 10 / 11 · .NET Framework 4.8
 개인용 터미널 · 기본 읽기 전용 · GTNH 2.9.2
 
 첫 실행
@@ -76,3 +76,10 @@ Minecraft 1.7.10 · Mojang / Microsoft (ascii, unicode_page_ac–d7, stone)
 https://github.com/InventivetalentDev/minecraft-assets/tree/1.7.10/assets/minecraft/textures
 GTNewHorizons GT5-Unofficial · MaterialsInit, materialicons
 https://github.com/GTNewHorizons/GT5-Unofficial
+
+아이콘 0.6
+슬롯에 마우스를 대고 Shift를 누르면 수량에 가리지 않은 96픽셀 아이콘과 식별값을 볼 수 있습니다.
+일부 AE2 블록은 GTNewHorizons/Applied-Energistics-2-Unofficial rv3-beta-1104-GTNH의 면별 텍스처를 조합합니다.
+회로와 부품에는 GTNewHorizons/GT5-Unofficial 280266dc의 원본 PNG와 기존 도감을 사용합니다.
+예시 렌치와 드라이버의 재질 색은 예시용입니다. OC에 없는 NBT 재질 정보와 게임 내 애니메이션은 재현하지 않습니다.
+지원하지 않는 항목은 기존 아이콘으로 표시합니다. 폰용 내보내기는 16픽셀 아이콘을 유지합니다.
