@@ -19,7 +19,7 @@ try{[Stock]::Write($tmp,[IO.File]::ReadAllBytes((Resolve-Path ./fixture-me-stock
 'PASS inventory file, CPU, quantities, rejected partial writes, cache'
 $exe=[IO.File]::ReadAllBytes((Resolve-Path ../METerminal.exe))
 $hash=[Feed]::Hash($exe)
-if([Feed]::NewHash("ME1 0.7.3 $hash $hash") -or [Feed]::NewHash("ME1 0.1.0 $hash $hash") -or [Feed]::NewHash("ME1 0.7.4 $hash $hash") -ne $hash){throw "version"}
+if([Feed]::NewHash("ME1 0.7.4 $hash $hash") -or [Feed]::NewHash("ME1 0.1.0 $hash $hash") -or [Feed]::NewHash("ME1 0.7.5 $hash $hash") -ne $hash){throw "version"}
 [Feed]::Verify($exe,$hash)
 $exe[200] = $exe[200] -bxor 1
 $rejected=$false

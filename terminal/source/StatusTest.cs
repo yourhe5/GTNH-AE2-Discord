@@ -58,14 +58,47 @@ class StatusTest{
   string key=Catalog10.Key(item);if(key==null)throw new Exception(item.name);
   var raw=Catalog10.PixelsFor(key,32);
   count++;
-  foreach(int scale in new[]{1,2,3,4,6,8}){
+  foreach(int scale in new[]{2,4,6,8}){
    var dest=(Bitmap)render.Invoke(obj,new object[]{item,scale*16});
    for(int y=0;y<dest.Height;y++)for(int x=0;x<dest.Width;x++)
     if(raw[(2*y+1)/scale*32+(2*x+1)/scale]!=dest.GetPixel(x,y).ToArgb())throw new Exception(item.name);
   }
  }
- Console.WriteLine("PASS catalog pixels: "+count+" blocks at six scales");
+ Console.WriteLine("PASS catalog pixels: "+count+" blocks at four integer scales");
  if(File.Exists("../r9/assets/mobile.tpl"))Assert(Mobile.Template(File.ReadAllBytes("../r9/assets/mobile.tpl"))==File.ReadAllText("assets/mobile.tpl"));
+ Assert(Catalog10.StartLevel(1920,1040)==4&&Catalog10.StartLevel(1366,740)==3&&Catalog10.StartLevel(1280,680)==2);
+ int[] stripe=new int[1024];
+ for(int x=0;x<32;x++){
+  Array.Clear(stripe,0,1024);
+  for(int y=0;y<32;y++)stripe[y*32+x]=unchecked((int)0xff00ff00);
+  var grid=Catalog10.Scale(stripe,48);
+  int coverage=0;
+  foreach(int p0 in grid.Take(48)){
+   coverage+=((p0>>24)&255);if(p0!=0)Assert((p0&0xffffff)==0x00ff00);
+  }
+  Assert(coverage==383);
+ }
+ Console.WriteLine("PASS 32 different stripe positions and transparent edges");
+ if(File.Exists("../r10/METerminal.exe")){
+ var prior=Assembly.Load(File.ReadAllBytes("../r10/METerminal.exe")).GetType("Catalog10").GetMethod("PixelsFor");
+ string[] names11={"Copper Ore","Cobblestone","Nickel Ore","Glass","ME Drive","ME Controller","Crafting Co-Processing Unit","Energy Cell"};
+ using(var compare=new Bitmap(790,283))using(var g=Graphics.FromImage(compare)){
+  g.Clear(Color.FromArgb(26,27,29));
+  for(int row=0;row<3;row++){
+   int y=7+row*91,w=row==2?64:48;
+   call("Label7",new object[]{g,row==0?"0.7.3":"0.7.4",16,y+15,93,1f,row==0?0xdddddd:0x90efb5});
+   call("Label7",new object[]{g,w+" px",16,y+43,93,1f,0xffffff});
+   for(int i=0;i<names11.Length;i++){
+    var item=stock.First(s=>s.name==names11[i]);string key=Catalog10.Key(item);
+    int x=111+i*84;g.FillRectangle(Brushes.Gray,x,y,80,80);
+    var icon=row==0?(Bitmap)t.GetMethod("PictureOf",(BindingFlags)60).Invoke(null,new object[]{prior.Invoke(null,new object[]{key,w}),w}):(Bitmap)render.Invoke(obj,new object[]{item,w});
+    g.DrawImageUnscaled(icon,x+(80-w)/2,y+(80-w)/2);
+    if(row==0)icon.Dispose();
+   }
+  }
+  compare.Save("compare11.png",System.Drawing.Imaging.ImageFormat.Png);
+ }
+ }
  using(var sheet=new Bitmap(1040,286))using(var g=Graphics.FromImage(sheet)){
   g.Clear(Color.FromArgb(25,26,28));
   for(int i=0;i<9;i++){
