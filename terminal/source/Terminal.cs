@@ -57,7 +57,7 @@ public class Stock {
  }
 }
 public static class Feed{
- public const string Current="0.3.1";
+ public const string Current="0.3.2";
  const string url="https://raw.githubusercontent.com/yourhe5/GTNH-AE2-Discord/terminal-stable/terminal/";
  public static string Hash(byte[] bytes){
   using(var h=System.Security.Cryptography.SHA256.Create())return BitConverter.ToString(h.ComputeHash(bytes)).Replace("-","").ToLowerInvariant();
@@ -124,6 +124,38 @@ public static class Feed{
   }
  }
 }
+public static class Bundle {
+ public static string Prepare(string app,string local,System.Reflection.Assembly exe) {
+  using(var stream=exe.GetManifestResourceStream("ME.pack")){
+   string dir=Path.Combine(local,"resources-032");
+   if(stream==null){
+    if(File.Exists(Path.Combine(dir,"complete"))&&File.Exists(Path.Combine(dir,"assets","frame.png")))return dir;
+    if(File.Exists(Path.Combine(app,"assets","frame.png")))return app;
+    throw new FileNotFoundException("자동 업데이트용 파일만 있습니다. 0.3.2 단독 실행판을 사용하세요.");
+   }
+   Directory.CreateDirectory(dir);
+   using(var r=new BinaryReader(stream,Encoding.UTF8,true)){
+    int count=r.ReadInt32();
+    if(count!=60)throw new InvalidDataException("파일 수 오류");
+    for(int i=0;i<count;i++){
+     string name=r.ReadString();
+     if(!Regex.IsMatch(name,@"^(assets/([0-9]+\.gz|index\.gz|frame\.png|thumb\.png|demo\.tsv|alias\.txt|mobile\.tpl)|OC/me\.lua|README\.txt)$"))throw new InvalidDataException("지원하지 않는 파일");
+     int len=r.ReadInt32();if(len<1||len>2097152)throw new InvalidDataException(name);
+     string hash=r.ReadString();byte[] data=r.ReadBytes(len);
+     if(data.Length!=len||Feed.Hash(data)!=hash)throw new InvalidDataException(name+" · 내장 파일 검사 실패");
+     string path=Path.Combine(dir,name.Replace('/',Path.DirectorySeparatorChar));
+     Directory.CreateDirectory(Path.GetDirectoryName(path));
+     if(File.Exists(path)&&new FileInfo(path).Length==len&&Feed.Hash(File.ReadAllBytes(path))==hash)continue;
+     try{Stock.Write(path,data);}catch(IOException){if(!File.Exists(path)||Feed.Hash(File.ReadAllBytes(path))!=hash)throw;}
+    }
+    if(stream.Position!=stream.Length)throw new InvalidDataException("내장 파일 길이 오류");
+   }
+   string mark=Path.Combine(dir,"complete");
+   if(!File.Exists(mark))File.WriteAllText(mark,"0.3.2");
+   return dir;
+  }
+ }
+}
 class Terminal:Form{
  bool listMode; readonly Button layout=new Button();
  readonly Button update=new Button();
@@ -174,8 +206,9 @@ class Terminal:Form{
   }finally{try{File.Delete(copy);}catch{}}
  }
 
- static readonly string root=AppDomain.CurrentDomain.BaseDirectory,assets=Path.Combine(root,"assets"),local=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"GTNH-ME-Terminal");
+ static readonly string root=AppDomain.CurrentDomain.BaseDirectory,local=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"GTNH-ME-Terminal");
  static readonly string cfg=Path.Combine(local,"source.txt"),cache=Path.Combine(local,"last.tsv"),pins=Path.Combine(local,"pins.txt");
+ static string content,assets;
  static string Asset(string n){return Path.Combine(assets,n);}
  readonly Dictionary<string,int> index=new Dictionary<string,int>(StringComparer.OrdinalIgnoreCase);
  readonly Dictionary<string,string> aliases=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
@@ -184,7 +217,11 @@ class Terminal:Form{
  readonly Dictionary<string,long> goals=new Dictionary<string,long>();
  readonly string targets=Path.Combine(local,"goals.txt");
  readonly HashSet<string> stars=new HashSet<string>();
- readonly Bitmap frame=new Bitmap(Asset("frame.png")),bar=new Bitmap(Asset("thumb.png"));
+ readonly Bitmap frame,bar;
+ static Bitmap Picture(string name){
+  try{using(var img=Image.FromFile(Asset(name)))return new Bitmap(img);}
+  catch(Exception e){throw new InvalidDataException(name+" 열기 실패 · "+e.Message,e);}
+ }
  readonly TextBox query=new TextBox{BorderStyle=BorderStyle.None,BackColor=Color.FromArgb(56,61,67),ForeColor=Color.White,MaxLength=120};
  readonly ToolTip tip=new ToolTip{InitialDelay=100,ReshowDelay=60,AutoPopDelay=10000,ShowAlways=true};
  readonly Timer timer=new Timer{Interval=3000};
@@ -225,8 +262,9 @@ class Terminal:Form{
   b.Text=title;b.FlatStyle=FlatStyle.Flat;b.FlatAppearance.BorderSize=1;b.FlatAppearance.BorderColor=Color.FromArgb(83,89,96);b.FlatAppearance.MouseOverBackColor=Color.FromArgb(66,88,107);b.Padding=Padding.Empty;b.ForeColor=Color.Gainsboro;b.BackColor=Color.FromArgb(48,50,54);b.Click+=(s,e)=>act();Controls.Add(b);
  }
  public Terminal(){
-  Directory.CreateDirectory(local);LoadIndex();
-  Text="GTNH ME Terminal   ·   0.3.1";Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+  Directory.CreateDirectory(local);
+  frame=Picture("frame.png");bar=Picture("thumb.png");LoadIndex();
+  Text="GTNH ME Terminal   ·   0.3.2";try{Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);}catch(ArgumentException){}
   DoubleBuffered=true;KeyPreview=true;BackColor=Color.FromArgb(26,27,30);Font=new Font("Malgun Gothic",9);StartPosition=FormStartPosition.CenterScreen;
   MinimumSize=new Size(590,615);AutoScaleMode=AutoScaleMode.None;var area=Screen.PrimaryScreen.WorkingArea;ClientSize=new Size(Math.Min(950,area.Width-18),Math.Min(1035,area.Height-48));
   listMode=File.Exists(Path.Combine(local,"list.mode"));
@@ -234,7 +272,7 @@ class Terminal:Form{
    int first=row*Columns;listMode=!listMode;layout.Text=listMode?"격자 보기":"목록 보기";ScrollTo(first/Columns);hover=-1;
    try{var f=Path.Combine(local,"list.mode");if(listMode)Stock.Write(f,new byte[0]);else File.Delete(f);}catch{}
   });
-  Btn(update,"업데이트",async()=>await CheckUpdate(true));Btn(phone,"폰용 저장",Export);Controls.Add(query);Controls.Add(status);Btn(connect,"재고 연결",Connect);Btn(sample,"예시 창고",Swap);Btn(files,"OC 파일",()=>Process.Start(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"explorer.exe"),"\""+Path.Combine(root,"OC")+"\""));Btn(help,"사용법",()=>Process.Start(Path.Combine(Environment.SystemDirectory,"notepad.exe"),"\""+Path.Combine(root,"README.txt")+"\""));
+  Btn(update,"업데이트",async()=>await CheckUpdate(true));Btn(phone,"폰용 저장",Export);Controls.Add(query);Controls.Add(status);Btn(connect,"재고 연결",Connect);Btn(sample,"예시 창고",Swap);Btn(files,"OC 파일",()=>Process.Start(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"explorer.exe"),"\""+Path.Combine(content,"OC")+"\""));Btn(help,"사용법",()=>Process.Start(Path.Combine(Environment.SystemDirectory,"notepad.exe"),"\""+Path.Combine(content,"README.txt")+"\""));
   SendMessage(query.Handle,0x1501,IntPtr.Zero,"검색  /");
   layout.BackColor=Color.FromArgb(43,87,105);connect.BackColor=Color.FromArgb(49,80,70);
   query.TextChanged+=(s,e)=>{Filter();if(remember)SaveSearch();};
@@ -289,6 +327,7 @@ class Terminal:Form{
   }
  }
  void Place(){
+  if(ClientSize.Width<240||ClientSize.Height<240)return;
   double room=Math.Min((ClientSize.Width-12)/705.0,(ClientSize.Height-83)/720.0);
   z=Math.Min(room,zoom==0?1.333333:zoom==1?1:2);
   left=(ClientSize.Width-(int)(705*z))/2;top=Math.Max(3,(ClientSize.Height-76-(int)(720*z))/2);
@@ -518,8 +557,10 @@ class Terminal:Form{
    System.Net.ServicePointManager.SecurityProtocol=System.Net.SecurityProtocolType.SystemDefault;
    int pid;
    if(args.Length==3&&args[0]=="--apply"&&int.TryParse(args[1],out pid)&&Regex.IsMatch(args[2],"^[0-9a-f]{32}$")){Apply(pid,args[2]);return;}
-   SetProcessDPIAware();Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);Application.Run(new Terminal());}
-  catch(Exception ex){MainError("프로그램을 시작하거나 실행하는 중 문제가 발생했습니다. 압축을 모두 풀고 assets 폴더를 확인하세요.\n"+ex.Message);}
+   SetProcessDPIAware();Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
+   content=Bundle.Prepare(root,local,typeof(Terminal).Assembly);assets=Path.Combine(content,"assets");
+   Application.Run(new Terminal());}
+  catch(Exception ex){MainError("실행 오류 · "+ex.GetType().Name+"\n"+ex.Message+"\n"+(ex.TargetSite==null?"":ex.TargetSite.Name));}
  }
 }
 

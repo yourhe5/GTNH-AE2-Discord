@@ -1,6 +1,6 @@
 $ErrorActionPreference='Stop'
 $s=Get-Content Terminal.cs -Raw -Encoding utf8
-$feed=$s.Substring($s.IndexOf('public static class Feed'),$s.IndexOf('class Terminal:Form')-$s.IndexOf('public static class Feed'))
+$feed=$s.Substring($s.IndexOf('public static class Feed'),$s.IndexOf('public static class Bundle')-$s.IndexOf('public static class Feed'))
 $code=@'
 using System;
 using System.IO;
@@ -21,7 +21,7 @@ public class Fake:HttpMessageHandler {
   if(api&&!req.Headers.Accept.ToString().Contains("raw+json"))throw new Exception("Wrong media type");
   if(mode=="down"||mode=="fallback"&&!api)throw new HttpRequestException("blocked");
   string h=Feed.Hash(exe);
-  string version=mode=="same"?"0.3.1":"0.4.0";
+  string version=mode=="same"?"0.3.2":"0.4.0";
   if(mode=="mismatch"&&u.ToString().Contains("terminal-verified"))version="0.4.1";
   var r=new HttpResponseMessage(System.Net.HttpStatusCode.OK);
   r.Content=new ByteArrayContent(u.AbsolutePath.EndsWith("stable.txt")?Encoding.UTF8.GetBytes("ME1 "+version+" "+h+" "+h):mode=="bad"?new byte[40]:exe);
